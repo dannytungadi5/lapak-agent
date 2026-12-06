@@ -4,7 +4,7 @@
 import type { CaptionPack, DayPlan, PackRequest } from "./generator.js";
 
 const MODEL_DEFAULT = "gemini-3.5-flash-lite";
-const BANNED = [/terenak/i, /nomor\s*(1|satu)/i, /paling\s+murah/i, /termurah/i, /terbaik/i, /dijamin/i, /\bpasti\b/i, /\bviral\b/i, /\bsehat\b/i, /tanpa\s+pengawet/i, /murah\s+banget/i, /pilihan\s+berkualitas/i, /berkualitas/i, /\bsegar\b/i, /bahan\s+pilihan/i, /cabai\s+pilihan/i, /resep\s+rahasia/i, /favorit\s+pelanggan/i, /\bpaling\b/i, /energi/i];
+const BANNED = [/terenak/i, /nomor\s*(1|satu)/i, /paling\s+murah/i, /termurah/i, /terbaik/i, /dijamin/i, /\bpasti\b/i, /\bviral\b/i, /\bsehat\b/i, /tanpa\s+pengawet/i, /murah\s+banget/i, /pilihan\s+berkualitas/i, /berkualitas/i, /\bsegar\b/i, /bahan\s+pilihan/i, /cabai\s+pilihan/i, /resep\s+rahasia/i, /favorit\s+pelanggan/i, /\bpaling\b/i, /energi/i, /pelanggan\s+setia/i, /\bantre\b/i, /\badmin\b/i, /\bdi bio\b/i, /kontak (kami|di)/i, /berawal dari/i, /dapur kecil/i, /langsung di dapur/i, /diracik/i, /dirangkai/i, /konsisten/i, /sekarang juga/i, /\bsegera\b/i, /hari ini juga/i, /amankan/i, /mengamankan/i, /istimewa/i, /kelezatan/i, /sensasi/i, /🛵/, /khusus .* ini/i, /setiap hari kami/i, /jangan (lewatkan|tunggu)/i];
 const FOOD_PROPS = ["panas", "hangat", "fresh", "dadakan", "diulek", "homemade", "resep", "racikan", "khas", "pulen", "renyah", "gurih", "empuk", "juicy", "lembut", "crispy", "kenyal", "wangi", "harum", "gembul"];
 // Words that imply a fact we only allow when the owner supplied it.
 const inBrief = (r: PackRequest, re: RegExp) => re.test(JSON.stringify(r));
@@ -50,7 +50,7 @@ function prompt(req: PackRequest): string {
     req.halal === true ? "Pemilik menyatakan produk halal (boleh disebut 'halal')." : "Jangan klaim halal.",
   ].filter(Boolean);
   return `Kamu penulis caption Instagram untuk usaha kecil di Indonesia. Tulis paket 7 hari (hari 1 sampai 7) dalam Bahasa Indonesia yang natural, sesuai gaya bahasa.
-Aturan: kalimat pertama harus menarik perhatian; satu ajakan bertindak (CTA) per caption; panjang caption 80 sampai 220 karakter; maksimal 3 emoji; 5 sampai 8 hashtag (campur nama kota, produk, dan umum); jangan mengarang fakta, harga, testimoni, atau klaim ("terenak", "nomor 1", "dijamin") yang tidak ada di data; JANGAN pakai kata: paling, segar, berkualitas, terbaik, energi, bahan pilihan; jangan menyebut rasa atau tekstur (pulen, renyah, gurih, lembut, crispy) yang tidak tertulis di data; kalimat pembuka tiap hari harus berbeda; tema tiap hari berbeda (sorotan menu, di balik dapur, cara pesan, promo atau paket, tentang kami, akhir pekan, ajakan mencoba).
+Aturan: kalimat pertama harus menarik perhatian; satu ajakan bertindak (CTA) per caption; panjang caption 80 sampai 220 karakter; maksimal 3 emoji; 5 sampai 8 hashtag (campur nama kota, produk, dan umum); jangan mengarang fakta, harga, testimoni, atau klaim ("terenak", "nomor 1", "dijamin") yang tidak ada di data; tema "promo atau paket" HANYA jika brief berisi promo, selain itu pakai tema lain; jangan menyebut kanal pesan selain yang ada di brief (jangan tulis "bio", "admin", "kontak"); jangan menulis cerita asal usaha, proses dapur, atau kata mendesak (segera, sekarang juga, amankan); JANGAN pakai kata: paling, segar, berkualitas, terbaik, energi, bahan pilihan; jangan menyebut rasa atau tekstur (pulen, renyah, gurih, lembut, crispy) yang tidak tertulis di data; kalimat pembuka tiap hari harus berbeda; tema tiap hari berbeda (sorotan menu, di balik dapur, cara pesan, promo atau paket, tentang kami, akhir pekan, ajakan mencoba).
 Data usaha:
 ${lines.join("\n")}
 Contoh gaya (jangan disalin): usaha kopi, gaya santai: {"day":2,"theme":"Sorotan menu","caption":"Sore gini enak ngopi pelan-pelan. Es kopi susu gula aren Kopi Sore, manisnya pas, ampasnya nggak pahit. Mampir ya.","hashtags":["#KopiSore","#Surabaya","#KopiSusu","#NgopiSore","#KulinerSurabaya"],"bestTime":"16:00 WIB"}
@@ -66,12 +66,15 @@ export function checkDay(d: unknown, i: number, req?: PackRequest): { day?: DayP
   const bestTime = typeof x?.bestTime === "string" ? x.bestTime : "18:00 WIB";
   if (caption.length < 60 || caption.length > 300 || !theme) return { why: "length/theme" };
   if (tags.length < 4 || tags.length > 10) return { why: "hashtags" };
-  const ban = BANNED.find((re) => re.test(caption));
+  const ban = BANNED.find((re) => re.test(caption + " " + tags.join(" ")));
   if (ban) return { why: "banned " + ban };
   if (req) {
     const brief = JSON.stringify(req).toLowerCase();
     const prop = FOOD_PROPS.find((w) => new RegExp(`\\b${w}\\b`, "i").test(caption) && !brief.includes(w));
     if (prop) return { why: "food property not in brief: " + prop };
+    if (/segar|enak|favorit|hits|juara|nampol|suasana|cafe/i.test(tags.join(" ") + " " + caption)) return { why: "claim word in tags/caption" };
+    if (/antar|delivery|ongkir/i.test(tags.join(" ")) && !/antar|delivery|ongkir|kirim|gofood|grabfood|shopeefood/i.test(brief)) return { why: "hashtag delivery not in brief" };
+    if (/promo|paket|diskon|gratis/i.test(theme + caption) && !req.promo) return { why: "promo not in brief" };
     const need = NEEDS_INPUT.find((n) => n.re.test(caption) && !n.field(req));
     if (need) return { why: "unsupported claim " + need.re };
   }

@@ -71,7 +71,7 @@ const CTA: Record<Tone, string[]> = {
   semangat: [
     "Gas order sekarang 🔥",
     "DM sekarang untuk pesan! 💪",
-    "Jangan tunggu besok, order hari ini! ⚡",
+    "Order lewat DM ya ⚡",
   ],
   santai: [
     "Santai aja, DM kalau mau pesan 😌",
