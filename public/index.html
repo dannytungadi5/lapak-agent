@@ -3,347 +3,166 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lapak Agent — The agent that earns its own keep.</title>
+<title>Lapak Agent - The agent that earns its own keep.</title>
 <meta name="description" content="An AI storefront that sells 7-day Instagram caption packs to Indonesian small businesses, paid per request in USDT over x402 on Celo.">
 <link rel="icon" href="/logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --ink:#141414;
-    --cream:#FFF7E8;
-    --mint:#C9F2D8;
-    --peach:#FFD9C0;
-    --butter:#FFE89E;
-    --sky:#CDE7FF;
-    --pink:#FFD3E0;
-    --green:#1E7A4C;
-    --orange:#F59E0B;
-    --shadow:6px 6px 0 var(--ink);
-  }
-  *{margin:0;padding:0;box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{
-    font-family:'Space Grotesk',system-ui,sans-serif;
-    background:var(--cream);
-    color:var(--ink);
-    overflow-x:hidden;
-  }
-  h1,h2,h3,.display{font-family:'Archivo Black',system-ui,sans-serif;letter-spacing:-.02em}
-
-  /* ---------- awning ---------- */
-  .awning{display:flex;height:56px;border-bottom:4px solid var(--ink)}
-  .awning span{flex:1}
-  .awning span:nth-child(odd){background:var(--orange)}
-  .awning span:nth-child(even){background:#fff}
-  .awning span{border-radius:0 0 18px 18px;transform:translateY(-8px);animation:swag 3s ease-in-out infinite}
-  .awning span:nth-child(even){animation-delay:.4s}
-  @keyframes swag{0%,100%{transform:translateY(-8px)}50%{transform:translateY(-2px)}}
-
-  header{
-    display:flex;justify-content:space-between;align-items:center;
-    padding:18px 28px;border-bottom:4px solid var(--ink);background:#fff;
-    position:sticky;top:0;z-index:50;
-  }
-  .brand{display:flex;align-items:center;gap:12px;font-family:'Archivo Black';font-size:20px;text-decoration:none;color:var(--ink)}
-  .brand img{width:40px;height:40px;border:3px solid var(--ink);border-radius:10px}
-  .pill{
-    display:inline-block;border:3px solid var(--ink);border-radius:999px;
-    padding:8px 18px;font-weight:700;font-size:14px;background:var(--butter);
-    box-shadow:4px 4px 0 var(--ink);text-decoration:none;color:var(--ink);
-    transition:transform .15s,box-shadow .15s;
-  }
-  .pill:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
-  .pill:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
-
-  /* ---------- hero ---------- */
-  .hero{padding:72px 28px 64px;text-align:center;position:relative}
-  .hero .kicker{
-    display:inline-block;background:var(--mint);border:3px solid var(--ink);
-    border-radius:999px;padding:6px 16px;font-weight:700;font-size:14px;
-    box-shadow:var(--shadow);margin-bottom:26px;
-    animation:pop .6s cubic-bezier(.34,1.56,.64,1) both;
-  }
-  .hero h1{
-    font-size:clamp(44px,8vw,96px);line-height:.98;margin-bottom:18px;
-    animation:rise .7s .1s cubic-bezier(.22,1,.36,1) both;
-  }
-  .hero h1 .hl{
-    background:var(--butter);padding:0 12px;border:3px solid var(--ink);
-    border-radius:14px;display:inline-block;transform:rotate(-1.5deg);
-    box-shadow:var(--shadow);
-  }
-  .hero .tagline{
-    font-size:clamp(20px,3vw,30px);font-weight:700;margin-bottom:14px;
-    animation:rise .7s .2s cubic-bezier(.22,1,.36,1) both;
-  }
-  .hero .sub{
-    max-width:620px;margin:0 auto 34px;font-size:17px;line-height:1.55;
-    animation:rise .7s .3s cubic-bezier(.22,1,.36,1) both;
-  }
-  .cta-row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;animation:rise .7s .4s cubic-bezier(.22,1,.36,1) both}
-  .cta-row .pill{font-size:17px;padding:14px 26px}
-  .pill.primary{background:var(--ink);color:var(--cream)}
-  .pill.primary:hover{box-shadow:6px 6px 0 var(--green)}
-
-  .floaty{position:absolute;font-size:44px;filter:drop-shadow(3px 3px 0 rgba(20,20,20,.18));animation:bob 4s ease-in-out infinite;user-select:none}
-  .floaty:nth-of-type(1){top:12%;left:7%;animation-delay:0s}
-  .floaty:nth-of-type(2){top:18%;right:9%;animation-delay:.8s}
-  .floaty:nth-of-type(3){bottom:16%;left:12%;animation-delay:1.6s}
-  .floaty:nth-of-type(4){bottom:12%;right:7%;animation-delay:2.4s}
-  @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-16px) rotate(5deg)}}
-  @keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
-  @keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
-
-  /* ---------- marquee ---------- */
-  .marquee{
-    border-top:4px solid var(--ink);border-bottom:4px solid var(--ink);
-    background:var(--green);color:#fff;overflow:hidden;white-space:nowrap;padding:12px 0;
-  }
-  .marquee .track{display:inline-block;animation:scroll 22s linear infinite;font-weight:700;font-size:16px}
-  .marquee .track span{margin:0 26px}
-  @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-
-  /* ---------- sections ---------- */
-  section{padding:64px 28px;max-width:1100px;margin:0 auto}
-  .sec-title{font-size:clamp(28px,4.5vw,44px);margin-bottom:8px}
-  .sec-sub{font-size:16px;margin-bottom:36px;max-width:640px;line-height:1.5}
-
-  .grid{display:grid;gap:22px}
-  .grid.cols-3{grid-template-columns:repeat(3,1fr)}
-  .grid.cols-2{grid-template-columns:repeat(2,1fr)}
-  @media(max-width:820px){.grid.cols-3,.grid.cols-2{grid-template-columns:1fr}}
-  @media(max-width:640px){.floaty{display:none}.hero{padding:52px 18px 48px}}
-
-  .card{
-    border:4px solid var(--ink);border-radius:22px;padding:26px;
-    box-shadow:var(--shadow);background:#fff;
-    transition:transform .18s,box-shadow .18s;
-  }
-  .card:hover{transform:translate(-3px,-3px) rotate(-.4deg);box-shadow:9px 9px 0 var(--ink)}
-  .card.mint{background:var(--mint)}
-  .card.peach{background:var(--peach)}
-  .card.butter{background:var(--butter)}
-  .card.sky{background:var(--sky)}
-  .card.pink{background:var(--pink)}
-  .card .icon{font-size:40px;display:block;margin-bottom:14px}
-  .badge{display:inline-block;font:800 11px/1 'Archivo Black',sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border:2px solid var(--ink);border-radius:999px;margin-bottom:12px}
-  .badge.live{background:var(--ink);color:#fff}
-  .badge.soon{background:#fff;color:var(--ink);opacity:.75}
-  .card h3{font-size:20px;margin-bottom:8px}
-  .card p{font-size:15px;line-height:1.55}
-  .card .num{
-    display:inline-block;border:3px solid var(--ink);border-radius:12px;background:#fff;
-    font-family:'Archivo Black';font-size:14px;padding:3px 10px;margin-bottom:12px;
-  }
-
-  .reveal{opacity:0;transform:translateY(30px);transition:opacity .6s,transform .6s cubic-bezier(.22,1,.36,1)}
-  .reveal.in{opacity:1;transform:translateY(0)}
-
-  /* ---------- sample pack ---------- */
-  .day-card{display:flex;flex-direction:column;gap:10px}
-  .day-card .day-label{font-family:'Archivo Black';font-size:13px;text-transform:uppercase;letter-spacing:.06em}
-  .day-card .cap{font-size:14px;line-height:1.5}
-  .day-card .tags{font-size:12.5px;font-weight:700;color:var(--green)}
-
-  /* ---------- price ---------- */
-  .price-hero{
-    text-align:center;background:var(--butter);border:4px solid var(--ink);
-    border-radius:28px;padding:44px 26px;box-shadow:var(--shadow);
-  }
-  .price-hero .amount{font-family:'Archivo Black';font-size:clamp(40px,7vw,72px)}
-  .price-hero .per{font-weight:700;margin:6px 0 20px}
-  .price-hero code{
-    display:inline-block;background:#fff;border:3px solid var(--ink);border-radius:12px;
-    padding:10px 16px;font-size:14px;margin-top:16px;overflow-wrap:anywhere;
-  }
-
-  /* ---------- receipts ---------- */
-  .receipts .card p{font-size:14px}
-  .mono{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;overflow-wrap:anywhere}
-
-  footer{
-    border-top:4px solid var(--ink);background:var(--ink);color:var(--cream);
-    padding:44px 28px;text-align:center;
-  }
-  footer .display{font-size:clamp(24px,4vw,36px);margin-bottom:10px;color:var(--butter)}
-  footer a{color:var(--mint)}
-  footer p{font-size:14px;line-height:1.7}
-
-  @media(prefers-reduced-motion:reduce){
-    *,*::before,*::after{animation:none!important;transition:none!important}
-  }
-</style>
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
-
-<div class="awning" aria-hidden="true">
-  <span></span><span></span><span></span><span></span><span></span><span></span>
-  <span></span><span></span><span></span><span></span><span></span><span></span>
-</div>
-
+<div class="awning" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
 <header>
-  <a class="brand" href="#top"><img src="/logo.png" alt="Lapak Agent logo"> LAPAK AGENT</a>
-  <a class="pill" href="#buy">Buy a pack · $0.99</a>
+  <a class="brand" href="/"><img src="/logo.png" alt="Lapak Agent logo"> LAPAK AGENT</a>
+  <div class="hdr-r">
+    <nav class="links"><a href="/#menu" data-id="Menu">Menu</a><a href="/evidence.html" data-id="Bukti">Evidence</a><a href="/order.html" data-id="Pesanan">Order</a></nav>
+    <button class="lang-btn" id="langBtn" aria-label="Switch language">ID</button>
+    <a class="pill" href="/#buy" data-id="Beli paket &middot; $0.99">Buy a pack &middot; $0.99</a>
+  </div>
 </header>
+<main>
 
-<main id="top">
   <section class="hero">
-    <span class="floaty">🍜</span>
-    <span class="floaty">🛺</span>
-    <span class="floaty">📸</span>
-    <span class="floaty">🪙</span>
-    <span class="kicker">🇮🇩 Built for Indonesia's small businesses</span>
-    <h1>Your <span class="hl">warung's</span> new best employee</h1>
-    <p class="tagline">The agent that earns its own keep.</p>
-    <p class="sub">
-      Lapak Agent sells a real service to real UMKM: a 7-day pack of ready-to-post
-      Instagram captions and hashtags, written in natural Bahasa Indonesia for your
-      exact business. You pay per pack, in USDT, over x402 on Celo. No subscription,
-      no invoices, no small talk.
-    </p>
+    <span class="floaty">&#127836;</span><span class="floaty">&#128762;</span><span class="floaty">&#128248;</span><span class="floaty">&#129689;</span>
+    <span class="kicker" data-id="&#127470;&#127465; Dibuat untuk usaha kecil Indonesia">&#127470;&#127465; Built for Indonesia's small businesses</span>
+    <h1 data-id="7 hari posting Instagram untuk <span class='hl'>warung</span> kamu. Satu permintaan. $0,99.">7 days of Instagram posts for your <span class="hl">warung</span>. One request. $0.99.</h1>
+    <p class="tagline" data-id="Berhenti bengong di depan kolom caption kosong.">Stop staring at a blank caption box.</p>
+    <p class="sub" data-id="Ceritakan jualanmu, bayar sekali, dan seminggu caption, hashtag, dan jam posting langsung kembali di respons yang sama. Tanpa akun, tanpa langganan.">Tell it what you sell, pay once, and a week of captions, hashtags and posting times comes back in the same response. No account, no subscription.</p>
     <div class="cta-row">
-      <a class="pill primary" href="#buy">🛒 Get your 7-day pack</a>
-      <a class="pill" href="#how">How it works ↓</a>
+      <a class="pill primary" href="/order.html#demo" data-id="&#128064; Coba demo, tanpa login">&#128064; Try the demo, no login</a>
+      <a class="pill" href="/order.html" data-id="Pesan paket">Order a pack</a>
+    </div>
+    <div class="proofstrip">
+      <a href="#evidence" class="chip ok" data-id="Kode publik">Public code</a>
+      <a href="#evidence" class="chip ok" data-id="Endpoint langsung">Live endpoint</a>
+      <a href="#evidence" class="chip wait" data-id="Pembelian pertama: menunggu">First purchase: pending</a>
+      <a href="#evidence" class="chip wait" data-id="ERC-8004: menunggu">ERC-8004: pending</a>
     </div>
   </section>
 
-  <div class="marquee" aria-hidden="true">
-    <div class="track">
-      <span>PAKET CAPTION 7 HARI ✍️</span><span>BAYAR PER PAKET 💸</span><span>USDT → IDRX 🔄</span><span>ONCHAIN DI CELO ⛓️</span><span>BAHASA INDONESIA 🇮🇩</span><span>SIAP POSTING 📲</span>
-      <span>PAKET CAPTION 7 HARI ✍️</span><span>BAYAR PER PAKET 💸</span><span>USDT → IDRX 🔄</span><span>ONCHAIN DI CELO ⛓️</span><span>BAHASA INDONESIA 🇮🇩</span><span>SIAP POSTING 📲</span>
-    </div>
-  </div>
+  <div class="marquee" aria-hidden="true"><div class="track">
+    <span>PAKET CAPTION 7 HARI &#9997;&#65039;</span><span>BAYAR PER PAKET &#128184;</span><span>USDT &rarr; IDRX &#128260;</span><span>CELO &#9939;&#65039;</span><span>BAHASA INDONESIA &#127470;&#127465;</span><span>SIAP POSTING &#128242;</span>
+    <span>PAKET CAPTION 7 HARI &#9997;&#65039;</span><span>BAYAR PER PAKET &#128184;</span><span>USDT &rarr; IDRX &#128260;</span><span>CELO &#9939;&#65039;</span><span>BAHASA INDONESIA &#127470;&#127465;</span><span>SIAP POSTING &#128242;</span>
+  </div></div>
 
-  <section id="how">
-    <h2 class="sec-title">Three steps, zero meetings</h2>
-    <p class="sec-sub">This is what a paid request looks like, start to finish.</p>
+  <section id="why">
+    <h2 class="sec-title" data-id="Kenapa ini penting">Why this matters</h2>
+    <p class="sec-sub" data-id="Usaha kecil adalah tulang punggung ekonomi Indonesia, tapi waktu untuk konten selalu habis di dapur dan kasir.">Small businesses carry the Indonesian economy, and the time for content always runs out in the kitchen and at the till.</p>
     <div class="grid cols-3">
-      <div class="card mint reveal">
-        <span class="num">01</span>
-        <span class="icon">📋</span>
-        <h3>Tell it your business</h3>
-        <p>Send your business name, what you sell, your city, and the tone you like. That's the whole brief.</p>
-      </div>
-      <div class="card peach reveal">
-        <span class="num">02</span>
-        <span class="icon">💳</span>
-        <h3>Pay per pack, onchain</h3>
-        <p>The server answers 402, your wallet signs a USDT payment, the x402 facilitator settles it on Celo mainnet. You pay no gas.</p>
-      </div>
-      <div class="card butter reveal">
-        <span class="num">03</span>
-        <span class="icon">🎁</span>
-        <h3>Post for 7 days</h3>
-        <p>Seven captions with hashtags and posting times land in the same response. Copy, paste, post, sell.</p>
-      </div>
+      <div class="card butter reveal"><div class="stat">64.2M</div><p data-id="UMKM di Indonesia">UMKM (micro, small and medium businesses) in Indonesia</p><p class="src">Kemenko Perekonomian, 2021: <a href="https://ekon.go.id/publikasi/detail/2969/umkm-menjadi-pilar-penting-dalam-perekonomianindonesia">ekon.go.id</a></p></div>
+      <div class="card mint reveal"><div class="stat">61%</div><p data-id="kontribusi UMKM terhadap PDB">of GDP comes from UMKM</p><p class="src">Kemenko Perekonomian, 2021: <a href="https://ekon.go.id/publikasi/detail/2969/umkm-menjadi-pilar-penting-dalam-perekonomianindonesia">ekon.go.id</a></p></div>
+      <div class="card peach reveal"><div class="stat">97%</div><p data-id="dari seluruh tenaga kerja diserap UMKM">of the workforce is employed by UMKM</p><p class="src">Kemenko Perekonomian, 2021: <a href="https://ekon.go.id/publikasi/detail/2969/umkm-menjadi-pilar-penting-dalam-perekonomianindonesia">ekon.go.id</a></p></div>
+    </div>
+    <p class="sec-sub" style="margin-top:22px" data-id="Satu paket caption adalah pekerjaan kecil yang konkret. Agen mengerjakannya, kamu tinggal posting.">One caption pack is a small, concrete job. The agent does it, you just post.</p>
+  </section>
+
+  <section id="usp">
+    <h2 class="sec-title" data-id="Kenapa agen, bukan aplikasi?">Why an agent, not an app?</h2>
+    <div class="grid cols-3">
+      <div class="card mint reveal"><span class="icon">&#9889;</span><h3 data-id="Tanpa akun">No account</h3><p data-id="Tidak ada pendaftaran, langganan, atau login. Kirim brief, bayar, terima paket.">No signup, subscription or login. Send a brief, pay, get the pack.</p></div>
+      <div class="card peach reveal"><span class="icon">&#129534;</span><h3 data-id="Bayar per pekerjaan">Pay per job</h3><p data-id="$0.99 USDT per paket lewat x402. Server meminta bayar dulu, lalu paket dikirim di respons yang sama.">$0.99 USDT per pack over x402. The server asks for payment first, then returns the pack in the same response.</p></div>
+      <div class="card butter reveal"><span class="icon">&#128260;</span><h3 data-id="Agen yang menutup lingkarannya">An agent that closes its loop</h3><p data-id="Rencananya pendapatan USDT dikonversi ke IDRX. Langkah ini belum terjadi dan tertulis menunggu di bagian bukti.">The plan is to convert revenue from USDT to IDRX. That step has not happened yet and is marked pending in the proof section.</p></div>
     </div>
   </section>
 
   <section id="menu">
-    <h2 class="sec-title">The lapak menu</h2>
-    <p class="sec-sub">One service is cooking today. The rest are on the stove.</p>
+    <h2 class="sec-title" data-id="Menu lapak">The lapak menu</h2>
+    <p class="sec-sub" data-id="Satu layanan sudah jalan hari ini. Sisanya masih di atas kompor.">One service is cooking today. The rest are on the stove.</p>
     <div class="grid cols-2">
-      <div class="card butter reveal">
-        <span class="badge live">Live now</span>
-        <span class="icon">✍️</span>
-        <h3>7-Day Caption Pack</h3>
-        <p>Seven ready-to-post Instagram captions with hashtags and posting times, written in natural Bahasa Indonesia for your exact business. $0.99 USDT per pack, paid over x402. This is the one you can buy right now.</p>
-      </div>
-      <div class="card mint reveal">
-        <span class="badge soon">Coming soon</span>
-        <span class="icon">🍔</span>
-        <h3>Menu Photo Descriptions</h3>
-        <p>Turn each menu photo into a mouth-watering description for GoFood, GrabFood and your status. Not available yet. We're cooking it.</p>
-      </div>
-      <div class="card peach reveal">
-        <span class="badge soon">Coming soon</span>
-        <span class="icon">💬</span>
-        <h3>Customer Reply Helper</h3>
-        <p>Friendly, ready-made answers for the questions every warung gets: price, hours, delivery. Not available yet. We're cooking it.</p>
-      </div>
-      <div class="card sky reveal">
-        <span class="badge soon">Coming soon</span>
-        <span class="icon">📣</span>
-        <h3>Weekly Promo Kit</h3>
-        <p>A weekly promo idea with caption text and dates, tuned to local paydays and holidays. Not available yet. We're cooking it.</p>
-      </div>
+      <div class="card butter reveal"><span class="badge live" data-id="Tersedia">Live now</span><span class="icon">&#9997;&#65039;</span><h3 data-id="Paket Caption 7 Hari">7-Day Caption Pack</h3><p data-id="Tujuh caption Instagram siap posting dengan hashtag dan jam posting, ditulis dalam Bahasa Indonesia untuk usaha kamu. $0.99 USDT per paket, dibayar lewat x402. Ini layanan yang dijual lebih dulu.">Seven ready-to-post Instagram captions with hashtags and posting times, written in natural Bahasa Indonesia for your exact business. $0.99 USDT per pack, paid over x402. This is the one sold first.</p></div>
+      <div class="card mint reveal"><span class="badge soon" data-id="Segera hadir">Coming soon</span><span class="icon">&#127828;</span><h3 data-id="Deskripsi Foto Menu">Menu Photo Descriptions</h3><p data-id="Ubah tiap foto menu jadi deskripsi menggugah selera untuk GoFood, GrabFood, dan status. Belum tersedia.">Turn each menu photo into a mouth-watering description for GoFood, GrabFood and your status. Not available yet.</p></div>
+      <div class="card peach reveal"><span class="badge soon" data-id="Segera hadir">Coming soon</span><span class="icon">&#128172;</span><h3 data-id="Asisten Balas Pelanggan">Customer Reply Helper</h3><p data-id="Jawaban ramah siap pakai untuk pertanyaan warung: harga, jam buka, antar. Belum tersedia.">Friendly, ready-made answers for the questions every warung gets: price, hours, delivery. Not available yet.</p></div>
+      <div class="card sky reveal"><span class="badge soon" data-id="Segera hadir">Coming soon</span><span class="icon">&#128227;</span><h3 data-id="Paket Promo Mingguan">Weekly Promo Kit</h3><p data-id="Ide promo mingguan dengan teks dan tanggal, disesuaikan dengan gajian dan hari libur. Belum tersedia.">A weekly promo idea with caption text and dates, tuned to local paydays and holidays. Not available yet.</p></div>
     </div>
   </section>
 
-  <section id="sample">
-    <h2 class="sec-title">A real pack, day by day</h2>
-    <p class="sec-sub">Sample output for "Dapoer Mpok Ati", an ayam geprek seller in Surabaya.</p>
-    <div class="grid cols-2">
-      <div class="card sky day-card reveal">
-        <span class="day-label">Day 1 · Sapaan pembuka minggu · 08:00</span>
-        <p class="cap">Selamat pagi! 💛 Minggu baru, semangat baru dari Dapoer Mpok Ati di Surabaya. Hari ini kami siap lagi dengan ayam geprek kesukaan kamu. Harga mulai Rp15.000. Pesan lewat DM atau WA di bio ya 💛</p>
-        <p class="tags">#kuliner #makananenak #jajanan #kulinerlokal #foodie #umkmindonesia #umkmnaikkelas #surabaya #kulinersurabaya #dapoermpokati</p>
-      </div>
-      <div class="card pink day-card reveal">
-        <span class="day-label">Day 2 · Sorotan produk · 12:00</span>
-        <p class="cap">Kenapa ayam geprek dari Dapoer Mpok Ati beda? Karena semua dibuat fresh dan teliti, satu per satu, bukan massal. 🤗 Coba sendiri dan rasakan bedanya. Yuk dipesan, kami tunggu ya 😊</p>
-        <p class="tags">#kuliner #makananenak #jajanan #kulinerlokal #foodie #umkmindonesia #umkmnaikkelas #surabaya #kulinersurabaya #dapoermpokati</p>
-      </div>
-      <div class="card mint day-card reveal">
-        <span class="day-label">Day 3 · Cerita di balik usaha · 16:00</span>
-        <p class="cap">Dapoer Mpok Ati mulai dari dapur dan niat sederhana: bikin ayam geprek yang kami sendiri bangga menyajikannya. 😊 Terima kasih sudah jadi bagian dari perjalanan ini. Boleh banget DM dulu untuk tanya-tanya 🤗</p>
-        <p class="tags">#kuliner #makananenak #jajanan #kulinerlokal #foodie #umkmindonesia #umkmnaikkelas #surabaya #kulinersurabaya #dapoermpokati</p>
-      </div>
-      <div class="card butter day-card reveal">
-        <span class="day-label">Day 6 · Akhir pekan · 10:00</span>
-        <p class="cap">Akhir pekan enaknya ditemani ayam geprek. 😊 Dapoer Mpok Ati tetap buka dan siap antar di Surabaya. Boleh banget DM dulu untuk tanya-tanya 🤗</p>
-        <p class="tags">#kuliner #makananenak #jajanan #kulinerlokal #foodie #umkmindonesia #umkmnaikkelas #surabaya #kulinersurabaya #dapoermpokati</p>
-      </div>
+  <section id="how">
+    <h2 class="sec-title" data-id="Tiga langkah, tanpa rapat">Three steps, zero meetings</h2>
+    <p class="sec-sub" data-id="Begini satu pesanan, dari awal sampai selesai.">This is what one order looks like, start to finish.</p>
+    <div class="grid cols-3">
+      <div class="card mint reveal"><span class="num">01</span><span class="icon">&#128203;</span><h3 data-id="Ceritakan usahamu">Tell it your business</h3><p data-id="Kirim nama usaha, jualan apa, kota, dan gaya bahasa. Itu saja briefnya.">Send your business name, what you sell, your city, and the tone you like. That's the whole brief.</p></div>
+      <div class="card peach reveal"><span class="num">02</span><span class="icon">&#128179;</span><h3 data-id="Bayar per paket, onchain">Pay per pack, onchain</h3><p data-id="Server menjawab 402, dompetmu menandatangani pembayaran USDT, facilitator x402 menyelesaikannya di Celo mainnet. Kamu tidak bayar gas. Kami membantu pemilik usaha di langkah pembayaran.">The server answers 402, your wallet signs a USDT payment, the x402 facilitator settles it on Celo mainnet. You pay no gas. We help the owner with the payment step.</p></div>
+      <div class="card butter reveal"><span class="num">03</span><span class="icon">&#127873;</span><h3 data-id="Posting 7 hari">Post for 7 days</h3><p data-id="Tujuh caption dengan hashtag dan jam posting langsung dikirim di respons yang sama, lalu tampil di halaman pesanan dengan tombol salin dan unduh .txt. Tidak perlu login: ada tautan pesanan yang bisa dibuka lagi.">Seven captions with hashtags and posting times land in the same response, then show on the order page with copy and .txt download. No login: you get an order link you can reopen.</p></div>
     </div>
+    <div class="cta-big"><a class="pill" href="/order.html" data-id="Lihat halaman pesanan &rarr;">See the order page &rarr;</a></div>
+  </section>
+
+  <section id="sample">
+    <h2 class="sec-title" data-id="Satu paket, hari demi hari">A pack, day by day</h2>
+    <p class="sec-sub" data-id="Contoh format untuk &quot;Dapoer Mpok Ati&quot;, penjual ayam geprek di Surabaya. Ditulis tangan sebagai contoh bentuk paket, bukan keluaran model dan bukan pelanggan.">Format example for "Dapoer Mpok Ati", an ayam geprek seller in Surabaya. Hand-written to show the shape of a pack. Not model output, not a customer.</p>
+    <div class="grid cols-2" id="sampleGrid"></div>
+    <div class="cta-big"><a class="pill primary" href="/order.html#demo" data-id="Buka demo lengkap, tanpa login &rarr;">Open the full demo, no login &rarr;</a></div>
   </section>
 
   <section id="buy">
     <div class="price-hero reveal">
-      <h2 class="sec-title">One pack. One payment.</h2>
+      <h2 class="sec-title" data-id="Satu paket. Satu pembayaran.">One pack. One payment.</h2>
       <div class="amount">$0.99 USDT</div>
-      <p class="per">per 7-day caption pack, settled over x402 on Celo mainnet</p>
-      <p>Buy with any x402 client:</p>
-      <code>POST https://lapak-agent.pages.dev/caption-pack<br>{"businessName":"…","category":"makanan","mainProduct":"…","city":"…"}</code>
+      <p class="per" data-id="per paket caption 7 hari, diselesaikan lewat x402 di Celo mainnet">per 7-day caption pack, settled over x402 on Celo mainnet</p>
+      <p data-id="Beli dengan klien x402 apa pun:">Buy with any x402 client:</p>
+      <code>POST https://lapak-agent.pages.dev/caption-pack<br>{"businessName":"...","category":"makanan","mainProduct":"...","city":"..."}</code>
     </div>
   </section>
 
-  <section id="receipts" class="receipts">
-    <h2 class="sec-title">Onchain, on the record</h2>
-    <p class="sec-sub">Every claim is checkable. That's the point.</p>
-    <div class="grid cols-3">
-      <div class="card mint reveal">
-        <span class="icon">🪪</span>
-        <h3>ERC-8004 registration</h3>
-        <p>The agent's registration file is published and ready: <a href="/.well-known/agent-registration.json">/.well-known/agent-registration.json</a>. The onchain registration transaction will be signed by the operator's wallet before hackathon submission; the explorer link goes here the moment it confirms.</p>
-      </div>
-      <div class="card peach reveal">
-        <span class="icon">🏷️</span>
-        <h3>Tagged activity</h3>
-        <p>Every operator transaction will carry attribution tag <span class="mono">celo_0dab2b354903</span> (ERC-8021), derived from this project's repo.</p>
-      </div>
-      <div class="card sky reveal">
-        <span class="icon">🔄</span>
-        <h3>Rupiah corridor</h3>
-        <p>Revenue will convert USDT → IDRX on Textile FX and pay out in rupiah. Onchain from sale to local currency.</p>
+  <section id="evidence">
+    <h2 class="sec-title" data-id="Status dan bukti">Status and proof</h2>
+    <p class="sec-sub" data-id="Setiap klaim bisa dicek. Yang belum terjadi tertulis belum terjadi.">Every claim is checkable. What has not happened yet says so.</p>
+    <div class="board">
+      <div class="row"><span class="chip ok" data-id="Selesai">Done</span><div><div class="t" data-id="Endpoint penjual dan file registrasi sudah terbit">Seller endpoint and registration file are published</div><div class="d"><a href="/health">/health</a> &middot; <a href="/api">/api</a> &middot; <a href="/.well-known/agent-registration.json">agent-registration.json</a></div></div></div>
+      <div class="row"><span class="chip ok" data-id="Selesai">Done</span><div><div class="t" data-id="Generator caption diuji pada 5 usaha makanan contoh">Caption generator tested on 5 sample food businesses</div><div class="d" data-id="Uji internal dengan input contoh, bukan pelanggan nyata. Ada cadangan template bila model gagal.">Internal test with sample inputs, not real customers. A template fallback runs if the model fails.</div></div></div>
+      <div class="row"><span class="chip wait" data-id="Menunggu">Pending</span><div><div class="t" data-id="Pembelian x402 pertama di Celo mainnet">First x402 purchase on Celo mainnet</div><div class="d" data-id="Belum terjadi. Hash transaksi akan dipasang di sini setelah ada.">Not yet. The transaction hash goes here once it exists.</div></div></div>
+      <div class="row"><span class="chip wait" data-id="Menunggu">Pending</span><div><div class="t" data-id="Registrasi ERC-8004 onchain">ERC-8004 onchain registration</div><div class="d" data-id="Transaksi ditandatangani wallet operator sebelum submission. Link explorer menyusul.">Signed by the operator wallet before submission. Explorer link to follow.</div></div></div>
+      <div class="row"><span class="chip wait" data-id="Menunggu">Pending</span><div><div class="t" data-id="Konversi USDT ke IDRX di Textile FX">USDT to IDRX conversion on Textile FX</div><div class="d" data-id="Menunggu. Terjadi dari pendapatan penjualan setelah penjualan pertama. Hash menyusul.">Pending. Happens from sale revenue after the first sale. Hash to follow.</div></div></div>
+    </div>
+    <div class="cta-big"><a class="pill" href="/evidence.html" data-id="Lihat halaman bukti lengkap &rarr;">Full evidence page &rarr;</a></div>
+  </section>
+
+  <section id="tracks" class="tracks">
+    <h2 class="sec-title" data-id="Track hackathon">Hackathon tracks</h2>
+    <p class="sec-sub" data-id="Kami fokus ke satu track dan jujur soal yang lain.">We focus on one track and are plain about the other.</p>
+    <div class="grid cols-2">
+      <div class="card mint reveal"><h3>Track 1 <span class="chip wait" data-id="Dalam proses">In progress</span></h3><p data-id="Stablecoin Corridors (Textile FX): pembayaran masuk dalam USDT, pendapatan dikonversi ke IDRX dan dikirim ke penerima di luar tim. Endpoint dan skrip sudah ada. Pembelian nyata, swap, dan registrasi ERC-8004 belum.">Stablecoin Corridors (Textile FX): payment arrives in USDT, revenue converts to IDRX and goes to a recipient outside the team. Endpoint and scripts exist. The real purchase, swap and ERC-8004 registration are not done yet.</p></div>
+      <div class="card sky reveal"><h3>Track 2 <span class="chip no" data-id="Belum">Not yet</span></h3><p data-id="Agent Vault (Self): belum terintegrasi. Kami tidak mengklaim integrasi Agent Vault atau Self Agent ID. Ini arah berikutnya, bukan fitur yang sudah jadi.">Agent Vault (Self): not integrated yet. We do not claim an Agent Vault or Self Agent ID integration. This is the next direction, not a finished feature.</p></div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2 class="sec-title" data-id="Pertanyaan singkat">Quick answers</h2>
+    <div class="grid cols-2">
+      <div class="card mint reveal"><h3 data-id="Apa yang saya dapat?">What do I get?</h3><p data-id="Tujuh caption Instagram berbahasa Indonesia, masing-masing dengan hashtag dan saran jam posting, disesuaikan dengan usaha, kota, dan gaya bahasamu.">Seven Instagram captions in Bahasa Indonesia, each with hashtags and a suggested posting time, tuned to your business, city and tone.</p></div>
+      <div class="card peach reveal"><h3 data-id="Perlu kripto?">Do I need crypto?</h3><p data-id="Ya, saat ini bayar dengan USDT di Celo dari sebuah dompet, tanpa biaya gas. Kalau belum paham kripto, pemilik usaha bisa dibantu di langkah pembayaran. Belum ada opsi kartu atau QRIS.">Yes, today you pay with USDT on Celo from a wallet, and you pay no gas. If you are not into crypto, the owner can be helped through the payment step. There is no card or QRIS option yet.</p></div>
+      <div class="card butter reveal"><h3 data-id="Kalau langkah AI gagal?">What if the AI step fails?</h3><p data-id="Layanan beralih ke paket template, jadi pesanan tetap menghasilkan paket. Template lebih polos daripada versi AI.">The service falls back to a template pack, so an order still returns a pack. A template is plainer than the AI version.</p></div>
+      <div class="card mint reveal"><h3 data-id="Ada langganan?">Is there a subscription?</h3><p data-id="Tidak. Satu pembayaran per paket, tanpa akun, tanpa login.">No. One payment per pack, no account, no login.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="price-hero reveal">
+      <h2 class="sec-title" data-id="Siap pesan?">Ready to order?</h2>
+      <div class="cta-big">
+        <a class="pill primary" href="/order.html" data-id="Halaman pesanan">Order page</a>
+        <a class="pill" href="/evidence.html" data-id="Bukti">Evidence</a>
+        <a class="pill" href="https://github.com/dannytungadi5/lapak-agent">GitHub</a>
+        <a class="pill" href="/api">API</a>
       </div>
     </div>
   </section>
 </main>
-
 <footer>
   <div class="display">LAPAK AGENT</div>
-  <p>The agent that earns its own keep.<br>
-  Built for Celo "Agents Open for Business" · <a href="https://github.com/dannytungadi5/lapak-agent">GitHub</a><br>
-  Made with ☕ in Surabaya, Indonesia</p>
+  <p><span data-id="Agen yang menghidupi dirinya sendiri.">The agent that earns its own keep.</span><br>
+  <span data-id="Dibuat untuk Celo &quot;Agents Open for Business&quot;">Built for Celo "Agents Open for Business"</span> &middot; <a href="https://github.com/dannytungadi5/lapak-agent">GitHub</a> &middot; <a href="/api">API</a> &middot; <a href="/evidence.html" data-id="Bukti">Evidence</a><br>
+  <span data-id="Dibuat dengan kopi di Surabaya, Indonesia">Made with &#9749; in Surabaya, Indonesia</span></p>
 </footer>
+<div class="toast" id="toast"></div>
+<script src="/sample.js"></script>
+<script src="/i18n.js"></script>
 
 <script>
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-  }, { threshold: 0.12 });
-  document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+(function(){var g=document.getElementById('sampleGrid'),S=window.LAPAK_SAMPLE;if(!g||!S)return;var cl=['sky','pink','mint','butter','peach','sky','pink'];
+S.days.slice(0,4).forEach(function(d,i){var c=document.createElement('div');c.className='card day-card reveal '+cl[i];
+var l=document.createElement('span');l.className='day-label';l.textContent='Day '+d.day+' - '+d.theme+' - '+d.bestTime;
+var p=document.createElement('p');p.className='cap';p.textContent=d.caption;var t=document.createElement('p');t.className='tags';t.textContent=d.hashtags.join(' ');
+c.appendChild(l);c.appendChild(p);c.appendChild(t);g.appendChild(c)});})();
 </script>
 </body>
 </html>

@@ -12,6 +12,11 @@ export interface PackRequest {
   tone?: Tone;
   promo?: string; // optional running promo, e.g. "gratis ongkir radius 3 km"
   priceNote?: string; // optional price info, e.g. "mulai Rp15.000"
+  menuItems?: string[]; // up to 5 menu items
+  signatureDish?: string;
+  orderChannel?: string; // e.g. "WhatsApp", "GoFood", "DM"
+  halal?: boolean;
+  openingHours?: string;
 }
 
 export interface DayPlan {
@@ -27,6 +32,7 @@ export interface CaptionPack {
   days: DayPlan[];
   generatedAt: string;
   language: "id";
+  engine?: "template" | "llm";
 }
 
 // Seeded PRNG (mulberry32) so the same business gets a stable pack.

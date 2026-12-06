@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order - Lapak Agent</title>
+<meta name="description" content="An AI storefront that sells 7-day Instagram caption packs to Indonesian small businesses, paid per request in USDT over x402 on Celo.">
+<link rel="icon" href="/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="awning" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<header>
+  <a class="brand" href="/"><img src="/logo.png" alt="Lapak Agent logo"> LAPAK AGENT</a>
+  <div class="hdr-r">
+    <nav class="links"><a href="/#menu" data-id="Menu">Menu</a><a href="/evidence.html" data-id="Bukti">Evidence</a><a href="/order.html" data-id="Pesanan">Order</a></nav>
+    <button class="lang-btn" id="langBtn" aria-label="Switch language">ID</button>
+    <a class="pill" href="/#buy" data-id="Beli paket &middot; $0.99">Buy a pack &middot; $0.99</a>
+  </div>
+</header>
+<main>
+
+  <section>
+    <h2 class="sec-title" data-id="Halaman pesanan">Your pack</h2>
+    <p class="sec-sub" id="sub" data-id="Tidak perlu login. Paket muncul di sini setelah pembayaran x402 berhasil. Simpan tautan halaman ini untuk membukanya lagi.">No login needed. Your pack shows here after the x402 payment succeeds. Keep this page's link to reopen it later.</p>
+    <div class="card mint" id="brief">
+      <h3 data-id="1. Tulis brief, 2. Bayar, 3. Terima paket">1. Write the brief, 2. Pay, 3. Get the pack</h3>
+      <p data-id="Isi brief di bawah, salin JSON-nya, lalu kirim ke endpoint dengan klien x402 yang memegang USDT di Celo. Server menjawab 402 lebih dulu, klien menandatangani pembayaran, lalu paket kembali di respons yang sama bersama orderUrl.">Fill the brief below, copy the JSON, then send it to the endpoint with an x402 client that holds USDT on Celo. The server answers 402 first, the client signs the payment, and the pack comes back in the same response with an orderUrl.</p>
+      <div class="formgrid">
+        <label>Business name<input id="f_name" value="Dapoer Mpok Ati"></label>
+        <label>What you sell<input id="f_prod" value="ayam geprek"></label>
+        <label>City<input id="f_city" value="Surabaya"></label>
+        <label>Tone<select id="f_tone"><option>ramah</option><option>santai</option><option>semangat</option><option>elegan</option></select></label>
+      </div>
+      <pre id="payload" class="payload"></pre>
+      <div class="actions"><button class="btn" id="copyPayload">Copy JSON</button><a class="btn" href="/order.html#demo" data-id="Lihat contoh hasil">See an example result</a></div>
+      <p class="src" data-id="Batas jujur: pembayaran lewat browser dengan dompet belum dibuat. Saat ini pembelian lewat klien x402. Endpoint: POST /caption-pack, $0.99 USDT di Celo mainnet.">Honest limit: wallet payment inside the browser is not built. Today you buy with an x402 client. Endpoint: POST /caption-pack, $0.99 USDT on Celo mainnet.</p>
+    </div>
+    <div id="empty" class="card butter">
+      <h3 data-id="Belum ada paket di tautan ini">No pack in this link yet</h3>
+      <p data-id="Pesan lewat klien x402 (lihat contoh di halaman utama). Respons berisi orderUrl, yaitu tautan ke halaman ini dengan paket kamu. Di bawah ini contoh tampilan memakai data contoh, bukan pesanan nyata.">Order through an x402 client (see the example on the home page). The response includes an orderUrl, a link to this page holding your pack. Below is a preview using sample data, not a real order.</p>
+      <div class="actions"><button class="btn" id="demo" data-id="Tampilkan contoh">Show sample</button></div>
+    </div>
+    <div id="pack" hidden>
+      <div class="card sky"><h3 id="biz"></h3><p id="meta"></p><p class="src" id="notice"></p></div>
+      <div class="actions"><button class="btn" id="copyAll" data-id="Salin semua">Copy all</button><button class="btn" id="dl" data-id="Unduh .txt">Download .txt</button></div>
+      <div class="grid cols-2" id="days"></div>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="display">LAPAK AGENT</div>
+  <p><span data-id="Agen yang menghidupi dirinya sendiri.">The agent that earns its own keep.</span><br>
+  <span data-id="Dibuat untuk Celo &quot;Agents Open for Business&quot;">Built for Celo "Agents Open for Business"</span> &middot; <a href="https://github.com/dannytungadi5/lapak-agent">GitHub</a> &middot; <a href="/api">API</a> &middot; <a href="/evidence.html" data-id="Bukti">Evidence</a><br>
+  <span data-id="Dibuat dengan kopi di Surabaya, Indonesia">Made with &#9749; in Surabaya, Indonesia</span></p>
+</footer>
+<div class="toast" id="toast"></div>
+<script src="/sample.js"></script>
+<script src="/i18n.js"></script>
+<script>
+(function(){
+  var SAMPLE=window.LAPAK_SAMPLE;
+  var cur=null;
+  function payload(){var v=function(i){return document.getElementById(i).value.trim()};return JSON.stringify({businessName:v('f_name'),category:'makanan',mainProduct:v('f_prod'),city:v('f_city'),tone:v('f_tone')},null,2)}
+  function upd(){document.getElementById('payload').textContent='POST https://lapak-agent.pages.dev/caption-pack\n'+payload()}
+  ['f_name','f_prod','f_city','f_tone'].forEach(function(i){document.getElementById(i).oninput=upd;document.getElementById(i).onchange=upd});upd();
+  document.getElementById('copyPayload').onclick=function(){navigator.clipboard.writeText(payload()).then(function(){toast('Copied')})};
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+  function toast(m){var t=document.getElementById('toast');t.textContent=m;t.className='toast show';setTimeout(function(){t.className='toast'},1500)}
+  function text(p){return p.days.map(function(d){return 'Day '+d.day+' ('+d.bestTime+') - '+d.theme+'\n'+d.caption+'\n'+d.hashtags.join(' ')}).join('\n\n')}
+  function show(p,sample){
+    cur=p;document.getElementById('empty').hidden=true;document.getElementById('brief').hidden=true;document.getElementById('pack').hidden=false;
+    document.getElementById('biz').textContent=(p.business&&p.business.businessName)||'Pack';
+    document.getElementById('meta').textContent=sample?'SAMPLE: hand-written example, not a real order and not model output. This is the week of posts the owner would otherwise write by hand, one day at a time.':('Generated '+p.generatedAt+(p.engine?' - engine: '+p.engine:''));
+    document.getElementById('notice').textContent=sample?'':'Anyone with this link can open this pack. Do not share it if the brief is private.';
+    var g=document.getElementById('days');g.innerHTML='';
+    p.days.forEach(function(d,i){
+      var c=el('div','card day-card '+['mint','peach','butter','sky','pink'][i%5]);
+      c.appendChild(el('span','day-label','Day '+d.day+' - '+d.theme+' - '+d.bestTime));
+      c.appendChild(el('p','cap',d.caption));
+      c.appendChild(el('p','tags',d.hashtags.join(' ')));
+      var b=el('button','btn','Copy');b.onclick=function(){navigator.clipboard.writeText(d.caption+'\n'+d.hashtags.join(' ')).then(function(){toast('Copied')})};
+      c.appendChild(b);g.appendChild(c);
+    });
+  }
+  function decode(h){var b=h.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';return JSON.parse(decodeURIComponent(escape(atob(b))))}
+  document.getElementById('demo').onclick=function(){show(SAMPLE,true)};
+  document.getElementById('copyAll').onclick=function(){if(cur)navigator.clipboard.writeText(text(cur)).then(function(){toast('Copied')})};
+  document.getElementById('dl').onclick=function(){if(!cur)return;var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text(cur)],{type:'text/plain'}));a.download='lapak-caption-pack.txt';a.click()};
+  if(location.hash==='#demo'){show(SAMPLE,true)}else if(location.hash.length>1){try{var p=decode(location.hash.slice(1));if(p&&Array.isArray(p.days))show(p,false)}catch(e){document.getElementById('sub').textContent='This link could not be read.'}}
+})();
+</script>
+</body>
+</html>

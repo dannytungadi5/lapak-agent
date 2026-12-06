@@ -4,6 +4,7 @@ import { ExactEvmScheme } from "@x402/evm/exact/server";
 import { makeFacilitator } from "./x402-facilitator.js";
 import { resolveConfig, type RuntimeEnv } from "./config.js";
 import { generatePack, type PackRequest } from "./generator.js";
+import { generatePackSmart } from "./llm.js";
 import { registrationFile } from "./registration.js";
 
 // Builds the whole app from a runtime env, so the same code serves Node
@@ -80,8 +81,13 @@ export function createApp(env: RuntimeEnv) {
       return c.json({ error: "JSON body required" }, 400);
     }
     try {
-      const pack = generatePack(body);
-      return c.json(pack);
+      const pack = await generatePackSmart(body, env, generatePack);
+      // Stateless order link: the pack travels inside the URL fragment, so no
+      // login and no server-side storage are needed. Anyone holding the link can reopen it.
+      const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(pack))))
+        .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      const origin = new URL(c.req.url).origin;
+      return c.json({ ...pack, orderUrl: `${origin}/order.html#${b64}` });
     } catch (err) {
       return c.json({ error: (err as Error).message }, 400);
     }
