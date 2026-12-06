@@ -32,15 +32,18 @@ export function registerSwapRoutes(app: Hono, env: Env) {
       ? c.json({ chainId: CHAIN_ID, sellToken: USDT, buyToken: IDRX, sellAmount: AMOUNT, tag: TAG, suffix: toDataSuffix(TAG) }, 200, h)
       : c.json({ error: "not_found" }, 404, h),
   );
+  const trim = (t: string): string => {
+    try { const j = JSON.parse(t); const d = j.data ?? j; return JSON.stringify({ data: { status: "preview", buyAmount: d.buyAmount, feeAmount: d.feeAmount } }); } catch { return t; }
+  };
   app.post("/api/swap/preview", async (c) => {
     if (!on()) return c.json({ error: "not_found" }, 404, h);
     const key = new Request("https://cache.local/swap-preview");
     const cache = (globalThis as unknown as { caches?: { default?: any } }).caches?.default;
     const hit = cache ? await cache.match(key).catch(() => undefined) : undefined;
-    if (hit) return new Response(await hit.text(), { status: 200, headers: { ...h, "content-type": "application/json" } });
+    if (hit) return new Response(trim(await hit.text()), { status: 200, headers: { ...h, "content-type": "application/json" } });
     const r = await call("/rfq/preview", { chainId: CHAIN_ID, sellToken: USDT, buyToken: IDRX, sellAmount: AMOUNT });
     if (r.status === 200 && cache) await cache.put(key, new Response(r.text, { headers: { "cache-control": "max-age=30" } })).catch(() => undefined);
-    return new Response(r.text, { status: r.status, headers: { ...h, "content-type": "application/json" } });
+    return new Response(r.status === 200 ? trim(r.text) : r.text, { status: r.status, headers: { ...h, "content-type": "application/json" } });
   });
   app.post("/api/swap/quote", async (c) => {
     if (!on()) return c.json({ error: "not_found" }, 404, h);
