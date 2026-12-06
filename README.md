@@ -14,7 +14,7 @@ Built for the Celo "Agents Open for Business" hackathon (Loops House, Dec 2026).
    details. No payment header -> the server answers `402` with the price.
 2. The buyer's x402 client signs a USDT payment; the hosted Celo facilitator
    settles it onchain (buyer pays no gas) and the server delivers the pack.
-3. The operator runs `scripts/textile-swap.ts` to convert USDT to IDRX on
+3. The operator runs `scripts/textile-swap.ts` (or the browser page /swap, signed by the owner's wallet; /check lists a wallet's packs from the last 7 days) to convert USDT to IDRX on
    Textile FX and `scripts/payout-idrx.ts` to pay out in rupiah.
 
 ## Onchain commitments
