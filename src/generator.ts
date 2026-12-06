@@ -66,11 +66,11 @@ const CTA: Record<Tone, string[]> = {
   ramah: [
     "Yuk dipesan, kami tunggu ya 😊",
     "Boleh banget DM dulu untuk tanya-tanya 🤗",
-    "Pesan lewat DM atau WA di bio ya 💛",
+    "Pesan lewat DM ya 💛",
   ],
   semangat: [
-    "Gas order sekarang sebelum kehabisan 🔥",
-    "DM sekarang, slot hari ini terbatas! 💪",
+    "Gas order sekarang 🔥",
+    "DM sekarang untuk pesan! 💪",
     "Jangan tunggu besok, order hari ini! ⚡",
   ],
   santai: [
@@ -86,10 +86,10 @@ const CTA: Record<Tone, string[]> = {
 };
 
 const CATEGORY_HASHTAGS: Record<string, string[]> = {
-  makanan: ["#kuliner", "#makananenak", "#jajanan", "#kulinerlokal", "#foodie"],
-  minuman: ["#minumansegar", "#kopikekinian", "#minumanlokal", "#ngopi", "#segar"],
+  makanan: ["#kuliner", "#jajanan", "#kulinerlokal", "#foodie", "#makanan"],
+  minuman: ["#kopikekinian", "#minumanlokal", "#ngopi", "#minuman", "#kedaikopi"],
   fashion: ["#ootd", "#fashionlokal", "#styleindonesia", "#brandlokal", "#outfit"],
-  jasa: ["#jasaprofesional", "#layananterbaik", "#usahalokal", "#jasamurah"],
+  jasa: ["#jasa", "#layanan", "#usahalokal", "#umkmjasa"],
   kerajinan: ["#handmade", "#kerajinanlokal", "#buatanindonesia", "#craft"],
   default: ["#umkm", "#usahalokal", "#bisnisonline", "#lokalpride"],
 };
@@ -100,7 +100,7 @@ function dayPlans(
 ): DayPlan[] {
   const b = req.businessName;
   const p = req.mainProduct;
-  const city = req.city ? ` di ${req.city}` : "";
+  const city = req.city && !req.businessName.toLowerCase().includes(req.city.toLowerCase()) ? ` di ${req.city}` : "";
   const tone = req.tone ?? "ramah";
   const emo = TONE_EMOJI[tone];
   const cta = CTA[tone];
@@ -111,40 +111,44 @@ function dayPlans(
   const e = () => pick(emo);
   const c = () => pick(cta);
 
+  const ch = req.orderChannel?.trim() || "DM";
+  const menu = (req.menuItems ?? []).slice(0, 5);
+  const menuLine = menu.length ? ` Menu: ${menu.join(", ")}.` : "";
+  const dish = req.signatureDish?.trim();
   const themes: Array<{ theme: string; caption: string; time: string }> = [
     {
       theme: "Sapaan pembuka minggu",
-      caption: `Selamat pagi! ${e()} Minggu baru, semangat baru dari ${b}${city}. Hari ini kami siap lagi dengan ${p} kesukaan kamu.${priceLine} ${c()}`,
+      caption: `Halo! ${e()} Minggu baru dari ${b}${city}. Ada ${p} untuk kamu minggu ini.${priceLine} ${c()}`,
       time: "08:00 WIB",
     },
     {
-      theme: "Sorotan produk",
-      caption: `Kenapa ${p} dari ${b} beda? Karena semua dibuat fresh dan teliti, satu per satu, bukan massal. ${e()} Coba sendiri dan rasakan bedanya.${promoLine} ${c()}`,
+      theme: "Sorotan menu",
+      caption: `${dish ? `Menu andalan: ${dish}.` : `Kenalan dengan ${p} dari ${b}.`}${menuLine}${promoLine} ${e()} ${c()}`,
       time: "12:00 WIB",
     },
     {
-      theme: "Cerita di balik usaha",
-      caption: `${b} mulai dari dapur dan niat sederhana: bikin ${p} yang kami sendiri bangga menyajikannya. ${e()} Terima kasih sudah jadi bagian dari perjalanan ini. ${c()}`,
+      theme: "Tentang kami",
+      caption: `${b} menyajikan ${p}${city}. ${e()} Terima kasih sudah mampir ke akun kami.${menuLine} ${c()}`,
       time: "16:00 WIB",
     },
     {
-      theme: "Bukti pelanggan",
-      caption: `Katanya sekali coba ${p} kami pasti balik lagi. ${e()} Terima kasih untuk semua pelanggan setia${city}! Kamu kapan giliran coba? ${c()}`,
+      theme: "Cara pesan",
+      caption: `Mau pesan ${p}? Hubungi ${b} lewat ${ch}. ${e()}${priceLine} Sebutkan menu yang kamu mau. ${c()}`,
       time: "19:00 WIB",
     },
     {
-      theme: "Edukasi ringan",
-      caption: `Tips dari kami: ${p} paling enak dinikmati saat masih fresh, jadi pesan dekat waktu mau makan ya. ${e()}${priceLine} ${c()}`,
+      theme: "Info menu",
+      caption: `${menu.length ? `Pilihan menu ${b}: ${menu.join(", ")}.` : `${b} menyajikan ${p}.`} ${e()}${priceLine} Tanya detailnya lewat ${ch}. ${c()}`,
       time: "11:00 WIB",
     },
     {
       theme: "Akhir pekan",
-      caption: `Akhir pekan enaknya ditemani ${p}. ${e()} ${b} tetap buka dan siap antar${city}.${promoLine} ${c()}`,
+      caption: `Akhir pekan ditemani ${p} dari ${b}${city}. ${e()}${promoLine} ${c()}`,
       time: "10:00 WIB",
     },
     {
-      theme: "Penutup minggu & stok",
-      caption: `Tutup minggu ini dengan ${p} favorit kamu. ${e()} Stok terbatas setiap harinya karena semua dibuat fresh.${priceLine} ${c()}`,
+      theme: "Ajakan mencoba",
+      caption: `Belum coba ${p} dari ${b}? ${e()} Hari ini waktu yang pas untuk mencoba.${priceLine} ${c()}`,
       time: "17:00 WIB",
     },
   ];
@@ -165,7 +169,7 @@ function dayPlans(
     day: i + 1,
     theme: t.theme,
     caption: t.caption,
-    hashtags: [...baseTags].slice(0, 10 + Math.floor(rnd() * 3)),
+    hashtags: [...baseTags].slice(0, 5 + Math.floor(rnd() * 4)),
     bestTime: t.time,
   }));
 }
