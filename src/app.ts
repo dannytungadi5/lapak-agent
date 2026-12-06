@@ -38,6 +38,11 @@ export function createApp(env: RuntimeEnv) {
           "7-day Instagram caption + hashtag pack for an Indonesian small business (UMKM). POST JSON: businessName, category, mainProduct, optional city, tone, promo, priceNote.",
       },
     };
+    // Cheap guard before any payment work: refuse oversized briefs (4 KB).
+    app.use("/caption-pack", async (c, next) => {
+      if (c.req.method === "POST" && Number(c.req.header("content-length") ?? 0) > 4096) return c.json({ error: "brief too large (max 4096 bytes)" }, 413);
+      return next();
+    });
     app.use(paymentMiddleware(routes, server)); // routes FIRST, then server
   }
 
@@ -85,6 +90,14 @@ export function createApp(env: RuntimeEnv) {
     } catch {
       return c.json({ error: "JSON body required" }, 400);
     }
+    const lim: [keyof PackRequest, number][] = [["businessName", 80], ["category", 40], ["mainProduct", 120], ["city", 60], ["promo", 200], ["priceNote", 80], ["signatureDish", 80], ["orderChannel", 40], ["openingHours", 80]];
+    if (!body || typeof body !== "object" || Array.isArray(body)) return c.json({ error: "JSON object required" }, 400);
+    for (const [k, n] of lim) {
+      const v = (body as unknown as Record<string, unknown>)[k];
+      if (v !== undefined && (typeof v !== "string" || v.length > n)) return c.json({ error: `${k} must be a string up to ${n} characters` }, 400);
+    }
+    const mi = (body as PackRequest).menuItems;
+    if (mi !== undefined && (!Array.isArray(mi) || mi.length > 5 || mi.some((m) => typeof m !== "string" || m.length > 60))) return c.json({ error: "menuItems must be up to 5 strings of up to 60 characters" }, 400);
     try {
       const pack = await generatePackSmart(body, env, generatePack);
       // Stateless order link: the pack travels inside the URL fragment, so no
