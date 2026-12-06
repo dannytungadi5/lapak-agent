@@ -58,7 +58,7 @@ const eth=()=>window.ethereum;
 function row(k,v){return `<tr><td>${k}</td><td><code>${v}</code></td></tr>`}
 $("b1").onclick=async()=>{try{
  if(!brief)throw new Error("No brief in the link.");
- if(!eth())throw new Error("No wallet found. Open this page inside the Bitget Wallet dApp browser.");
+ if(!eth())throw new Error("No wallet found. Open this page in your wallet's browser.");
  const a=await eth().request({method:"eth_requestAccounts"});acct=a[0];
  try{await eth().request({method:"wallet_switchEthereumChain",params:[{chainId:"0xa4ec"}]})}catch(e){}
  const cid=parseInt(await eth().request({method:"eth_chainId"}),16);

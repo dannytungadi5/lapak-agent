@@ -54,7 +54,7 @@ Aturan: kalimat pertama harus menarik perhatian; satu ajakan bertindak (CTA) per
 Data usaha:
 ${lines.join("\n")}
 Contoh gaya (jangan disalin): usaha kopi, gaya santai: {"day":2,"theme":"Sorotan menu","caption":"Es kopi susu gula aren dari Kopi Sore. Menu hari ini tersedia lewat pesan ke kami.","hashtags":["#KopiSore","#Surabaya","#EsKopiSusu","#GulaAren","#KulinerSurabaya"],"bestTime":"16:00 WIB"}
-Contoh gaya: ayam geprek, gaya semangat: {"day":1,"theme":"Sorotan menu","caption":"Yang suka pedas, ini giliran kamu! Ayam geprek garing dengan sambal bawang diulek dadakan. DM sekarang, siap diantar.","hashtags":["#AyamGeprek","#Malang","#PedasMantap","#KulinerMalang","#MakanSiang"],"bestTime":"11:30 WIB"}
+Contoh gaya: ayam geprek, gaya semangat: {"day":1,"theme":"Sorotan menu","caption":"Yang suka pedas, ini giliran kamu! Ayam geprek dari Geprek Bang Ali, level pedas sesuai pilihanmu. Hubungi kami untuk memesan.","hashtags":["#GeprekBangAli","#Malang","#AyamGeprek","#KulinerMalang","#LevelPedas"],"bestTime":"11:30 WIB"}
 Balas HANYA JSON array berisi 7 objek: {"day":1,"theme":"...","caption":"...","hashtags":["#..."],"bestTime":"HH:MM WIB"}.`;
 }
 

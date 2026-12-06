@@ -71,15 +71,6 @@ const CTA: Record<Tone, string[]> = {
   elegan: ["Silakan pesan{ch} ✨", "Silakan hubungi kami untuk pemesanan{ch} 🤍", "Kami siap melayani pesanan Anda{ch} 🌙"],
 };
 
-const CATEGORY_HASHTAGS: Record<string, string[]> = {
-  makanan: ["#kuliner", "#jajanan", "#kulinerlokal", "#foodie", "#makanan"],
-  minuman: ["#kopikekinian", "#minumanlokal", "#ngopi", "#minuman", "#kedaikopi"],
-  fashion: ["#ootd", "#fashionlokal", "#styleindonesia", "#brandlokal", "#outfit"],
-  jasa: ["#jasa", "#layanan", "#usahalokal", "#umkmjasa"],
-  kerajinan: ["#handmade", "#kerajinanlokal", "#buatanindonesia", "#craft"],
-  default: ["#umkm", "#usahalokal", "#bisnisonline", "#lokalpride"],
-};
-
 function dayPlans(
   req: PackRequest,
   rnd: () => number,
@@ -99,7 +90,6 @@ function dayPlans(
   const chPart = req.orderChannel?.trim() ? ` lewat ${req.orderChannel.trim()}` : "";
   const c = () => pick(cta).replace("{ch}", chPart);
 
-  const ch = req.orderChannel?.trim() || "DM";
   const menu = (req.menuItems ?? []).slice(0, 5);
   const menuLine = menu.length ? ` Menu: ${menu.join(", ")}.` : "";
   const dish = req.signatureDish?.trim();

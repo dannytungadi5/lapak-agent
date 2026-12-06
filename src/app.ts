@@ -52,7 +52,16 @@ export function createApp(env: RuntimeEnv) {
     };
     // Cheap guard before any payment work: refuse oversized briefs (4 KB).
     app.use("/caption-pack", async (c, next) => {
-      if (c.req.method === "POST" && Number(c.req.header("content-length") ?? 0) > 4096) return c.json({ error: "brief too large (max 4096 bytes)" }, 413);
+      if (c.req.method === "POST") {
+        const cl = c.req.header("content-length");
+        const tooBig = { error: "brief too large (max 4096 bytes)" };
+        if (cl !== undefined && Number(cl) > 4096) return c.json(tooBig, 413);
+        // No content-length (chunked): measure the real body size.
+        if (cl === undefined && c.req.raw.body) {
+          const buf = await c.req.raw.clone().arrayBuffer();
+          if (buf.byteLength > 4096) return c.json(tooBig, 413);
+        }
+      }
       return next();
     });
     app.use(paymentMiddleware(routes, server)); // routes FIRST, then server

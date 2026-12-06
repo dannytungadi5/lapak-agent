@@ -37,7 +37,7 @@ All of it was made by the project owner. There are no independent customers, no 
 
 - Every sample pack is "mixed": some days come from the model, the rest from the template fallback. Template text is generic and repeats across businesses.
 - Not built or not tested: rate limiting, decoding the swap calldata in the page, CORS is open (`*`), and the brief goes into the model prompt without strong delimiters (the quality gate filters output only).
-- Paying inside the browser with a wallet is not built. Buying today needs an x402 client holding USDT on Celo.
+- Paying inside the browser works through `/pay` (connect a wallet on Celo, the page checks the 402 terms against fixed values, you sign one USDT authorization, the facilitator pays gas). It needs a wallet that holds USDT on Celo; there is no card or QRIS option. Any x402 client can also buy directly.
 - Track 2 (Agent Vault / Self) is not integrated and is not claimed.
 - The three other menu services (photo descriptions, reply helper, promo kit) are marked coming soon and do not exist yet.
 - The sample pack on the demo page is hand-written, so it shows the format, not the model's quality.
