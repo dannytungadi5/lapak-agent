@@ -4,7 +4,7 @@
 import type { CaptionPack, DayPlan, PackRequest } from "./generator.js";
 
 const MODEL_DEFAULT = "gemini-3.5-flash-lite";
-const BANNED = [/terenak/i, /nomor\s*(1|satu)/i, /paling\s+murah/i, /termurah/i, /terbaik/i, /dijamin/i, /\bpasti\b/i, /\bviral\b/i, /\bsehat\b/i, /tanpa\s+pengawet/i, /murah\s+banget/i, /pilihan\s+berkualitas/i, /berkualitas/i, /\bsegar\b/i, /bahan\s+pilihan/i, /cabai\s+pilihan/i, /resep\s+rahasia/i, /favorit\s+pelanggan/i, /\bpaling\b/i, /energi/i, /pelanggan\s+setia/i, /\bantre\b/i, /\badmin\b/i, /\bdi bio\b/i, /kontak (kami|di)/i, /berawal dari/i, /dapur kecil/i, /langsung di dapur/i, /diracik/i, /dirangkai/i, /konsisten/i, /sekarang juga/i, /\bsegera\b/i, /hari ini juga/i, /amankan/i, /mengamankan/i, /istimewa/i, /kelezatan/i, /sensasi/i, /🛵/, /khusus .* ini/i, /setiap hari kami/i, /jangan (lewatkan|tunggu)/i];
+const BANNED = [/terenak/i, /nomor\s*(1|satu)/i, /paling\s+murah/i, /termurah/i, /terbaik/i, /dijamin/i, /\bpasti\b/i, /\bviral\b/i, /\bsehat\b/i, /tanpa\s+pengawet/i, /murah\s+banget/i, /pilihan\s+berkualitas/i, /berkualitas/i, /\bsegar\b/i, /bahan\s+pilihan/i, /cabai\s+pilihan/i, /resep\s+rahasia/i, /favorit\s+pelanggan/i, /\bpaling\b/i, /energi/i, /teliti/i, /\bsetia\b/i, /porsi\w*\s+(pas|cukup|besar)/i, /keaslian/i, /\bkhas\b/i, /disiapkan/i, /\bdi balik dapur\b/i, /mari mampir/i, /untuk keluarga/i, /pelanggan\s+setia/i, /\bantre\b/i, /\badmin\b/i, /\bdi bio\b/i, /kontak (kami|di)/i, /berawal dari/i, /dapur kecil/i, /langsung di dapur/i, /diracik/i, /dirangkai/i, /konsisten/i, /sekarang juga/i, /\bsegera\b/i, /hari ini juga/i, /amankan/i, /mengamankan/i, /istimewa/i, /kelezatan/i, /sensasi/i, /🛵/, /khusus .* ini/i, /setiap hari kami/i, /jangan (lewatkan|tunggu)/i];
 const FOOD_PROPS = ["panas", "hangat", "fresh", "dadakan", "diulek", "homemade", "resep", "racikan", "khas", "pulen", "renyah", "gurih", "empuk", "juicy", "lembut", "crispy", "kenyal", "wangi", "harum", "gembul"];
 // Words that imply a fact we only allow when the owner supplied it.
 const inBrief = (r: PackRequest, re: RegExp) => re.test(JSON.stringify(r));
@@ -72,7 +72,8 @@ export function checkDay(d: unknown, i: number, req?: PackRequest): { day?: DayP
     const brief = JSON.stringify(req).toLowerCase();
     const prop = FOOD_PROPS.find((w) => new RegExp(`\\b${w}\\b`, "i").test(caption) && !brief.includes(w));
     if (prop) return { why: "food property not in brief: " + prop };
-    if (/segar|enak|favorit|hits|juara|nampol|suasana|cafe/i.test(tags.join(" ") + " " + caption)) return { why: "claim word in tags/caption" };
+    if (/di balik dapur/i.test(theme)) return { why: "kitchen theme not in brief" };
+    if (/segar|enak|favorit|hits|juara|nampol|suasana|cafe|khas/i.test(tags.join(" ") + " " + caption)) return { why: "claim word in tags/caption" };
     if (/antar|delivery|ongkir/i.test(tags.join(" ")) && !/antar|delivery|ongkir|kirim|gofood|grabfood|shopeefood/i.test(brief)) return { why: "hashtag delivery not in brief" };
     if (/promo|paket|diskon|gratis/i.test(theme + caption) && !req.promo) return { why: "promo not in brief" };
     const need = NEEDS_INPUT.find((n) => n.re.test(caption) && !n.field(req));

@@ -109,7 +109,7 @@ function dayPlans(
   const priceLine = req.priceNote ? ` Harga ${req.priceNote}.` : "";
 
   const e = () => pick(emo);
-  const c = () => pick(cta);
+  const c = () => pick(cta).replace(/\bDM\b/g, req.orderChannel?.trim() || "DM");
 
   const ch = req.orderChannel?.trim() || "DM";
   const menu = (req.menuItems ?? []).slice(0, 5);
