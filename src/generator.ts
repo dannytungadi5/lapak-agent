@@ -142,8 +142,10 @@ function dayPlans(
   const slug = (x: string) => "#" + x.replace(/\b\w/g, (m) => m.toUpperCase()).replace(/[^A-Za-z0-9]/g, "");
   const cty = req.city ? slug(req.city) : "";
   const anchor = [slug(req.businessName), cty].filter((t) => t.length > 1);
-  const pool: string[] = [req.category && !/^(makanan|minuman)$/i.test(req.category) ? slug(req.category) : "", cty && /makanan|minuman/i.test(req.category) ? `#kuliner${cty.slice(1)}` : ""];
-  for (const m of [req.mainProduct, ...(req.menuItems ?? []), req.signatureDish ?? ""]) if (m.trim()) pool.push(slug(m));
+  const pool: string[] = [req.category && !/^(makanan|minuman)$/i.test(req.category) ? slug(req.category) : "", cty && /makanan|minuman/i.test(req.category) ? `#Kuliner${cty.slice(1)}` : ""];
+  for (const m of [...req.mainProduct.split(/\s+dan\s+|,/), ...(req.menuItems ?? []), req.signatureDish ?? ""]) if (m.trim()) pool.push(slug(m));
+  for (const w of req.mainProduct.split(/\s+/).length <= 2 ? req.mainProduct.split(/\s+/) : []) if (w.length >= 4 && !/^(dan|level)$/i.test(w)) pool.push(slug(w));
+  if (cty) pool.push(`${slug(req.businessName)}${cty.slice(1)}`);
   const uniq = (a: string[]) => { const seen = new Set<string>(); return a.filter((t) => { const k = t.toLowerCase(); if (t.length <= 2 || t.length > 26 || seen.has(k)) return false; seen.add(k); return true; }); };
   const extra = uniq(pool).filter((t) => !anchor.includes(t));
   const tagsFor = (n: number) => {
