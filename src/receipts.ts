@@ -14,9 +14,13 @@ export interface KV {
   put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void>;
 }
 type Env = Record<string, unknown>;
+// Optional KV_PREFIX (set only on staging) keeps test records apart from real ones.
 const kvOf = (env: Env): KV | null => {
   const k = env.PACKS as KV | undefined;
-  return k && typeof k.get === "function" ? k : null;
+  if (!(k && typeof k.get === "function")) return null;
+  const pre = typeof env.KV_PREFIX === "string" ? env.KV_PREFIX : "";
+  if (!pre) return k;
+  return { get: (key) => k.get(pre + key), put: (key, v, o) => k.put(pre + key, v, o) };
 };
 
 export interface Saved {
