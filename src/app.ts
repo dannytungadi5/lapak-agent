@@ -38,8 +38,8 @@ export function createApp(env: RuntimeEnv) {
     app.use(paymentMiddleware(routes, server)); // routes FIRST, then server
   }
 
-  // Public landing: what this agent is, what it sells, how to buy.
-  app.get("/", (c) =>
+  // Public API info: what this agent is, what it sells, how to buy.
+  app.get("/api", (c) =>
     c.json({
       name: config.agent.name,
       description: config.agent.description,
