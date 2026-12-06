@@ -4,7 +4,7 @@
 import type { CaptionPack, DayPlan, PackRequest } from "./generator.js";
 
 const MODEL_DEFAULT = "gemini-3.5-flash-lite";
-const BANNED = [/terenak/i, /nomor\s*(1|satu)/i, /paling\s+murah/i, /termurah/i, /terbaik/i, /dijamin/i, /\bpasti\b/i, /\bviral\b/i, /\bsehat\b/i, /tanpa\s+pengawet/i, /murah\s+banget/i];
+const BANNED = [/terenak/i, /nomor\s*(1|satu)/i, /paling\s+murah/i, /termurah/i, /terbaik/i, /dijamin/i, /\bpasti\b/i, /\bviral\b/i, /\bsehat\b/i, /tanpa\s+pengawet/i, /murah\s+banget/i, /pilihan\s+berkualitas/i, /berkualitas/i, /\bsegar\b/i, /bahan\s+pilihan/i, /cabai\s+pilihan/i, /resep\s+rahasia/i, /favorit\s+pelanggan/i];
 // Words that imply a fact we only allow when the owner supplied it.
 const NEEDS_INPUT: { re: RegExp; field: (r: PackRequest) => boolean }[] = [
   { re: /\bhalal\b/i, field: (r) => r.halal === true },
@@ -16,6 +16,11 @@ const NEEDS_INPUT: { re: RegExp; field: (r: PackRequest) => boolean }[] = [
 
 function words(s: string): Set<string> {
   return new Set(s.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2));
+}
+function firstSentenceSim(a: string, b: string): boolean {
+  const f = (t: string) => t.split(/[.!?]/)[0].toLowerCase().replace(/[^a-z0-9 ]/g, "").trim();
+  const x = f(a), y = f(b);
+  return x.length > 8 && (x === y || jaccard(words(x), words(y)) > 0.5);
 }
 function jaccard(a: Set<string>, b: Set<string>): number {
   let i = 0;
@@ -39,7 +44,7 @@ function prompt(req: PackRequest): string {
     req.halal === true ? "Pemilik menyatakan produk halal (boleh disebut 'halal')." : "Jangan klaim halal.",
   ].filter(Boolean);
   return `Kamu penulis caption Instagram untuk usaha kecil di Indonesia. Tulis paket 7 hari (hari 1 sampai 7) dalam Bahasa Indonesia yang natural, sesuai gaya bahasa.
-Aturan: kalimat pertama harus menarik perhatian; satu ajakan bertindak (CTA) per caption; panjang caption 80 sampai 220 karakter; maksimal 3 emoji; 5 sampai 8 hashtag (campur nama kota, produk, dan umum); jangan mengarang fakta, harga, testimoni, atau klaim ("terenak", "nomor 1", "dijamin") yang tidak ada di data; tema tiap hari berbeda (sorotan menu, di balik dapur, cara pesan, promo atau paket, cerita resep dari data, akhir pekan, ajakan mencoba).
+Aturan: kalimat pertama harus menarik perhatian; satu ajakan bertindak (CTA) per caption; panjang caption 80 sampai 220 karakter; maksimal 3 emoji; 5 sampai 8 hashtag (campur nama kota, produk, dan umum); jangan mengarang fakta, harga, testimoni, atau klaim ("terenak", "nomor 1", "dijamin") yang tidak ada di data; tema tiap hari berbeda (sorotan menu, di balik dapur, cara pesan, promo atau paket, cerita singkat usaha dari data brief, akhir pekan, ajakan mencoba).
 Data usaha:
 ${lines.join("\n")}
 Contoh gaya (jangan disalin): usaha kopi, gaya santai: {"day":2,"theme":"Sorotan menu","caption":"Sore gini paling enak ngopi pelan-pelan. Es kopi susu gula aren Kopi Sore, manisnya pas, ampasnya nggak pahit. Mampir ya.","hashtags":["#KopiSore","#Surabaya","#KopiSusu","#NgopiSore","#KulinerSurabaya"],"bestTime":"16:00 WIB"}
@@ -82,7 +87,7 @@ export function validateDays(raw: unknown, req?: PackRequest): DayPlan[] | null 
     if (!r.day) return null;
     out.push(r.day);
   }
-  for (let i = 0; i < 7; i++) for (let j = i + 1; j < 7; j++) if (jaccard(words(out[i].caption), words(out[j].caption)) > 0.6) return null;
+  for (let i = 0; i < 7; i++) for (let j = i + 1; j < 7; j++) if (jaccard(words(out[i].caption), words(out[j].caption)) > 0.4 || firstSentenceSim(out[i].caption, out[j].caption)) return null;
   return out;
 }
 
@@ -144,7 +149,7 @@ export async function generateDaysWithLLM(req: PackRequest, env: Env, log?: (m: 
       todo.forEach((slot, k) => {
         const r = checkDay(raw[k], slot, req);
         if (!r.day) return log?.(`day ${slot + 1}: ${r.why}`);
-        const dup = slots.some((o) => o && jaccard(words(o.caption), words(r.day!.caption)) > 0.6);
+        const dup = slots.some((o) => !!o && (jaccard(words(o.caption), words(r.day!.caption)) > 0.4 || firstSentenceSim(o.caption, r.day!.caption)));
         if (dup) return log?.(`day ${slot + 1}: too similar`);
         slots[slot] = r.day;
       });
