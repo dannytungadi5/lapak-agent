@@ -4,7 +4,8 @@
 import type { CaptionPack, DayPlan, PackRequest } from "./generator.js";
 
 const MODEL_DEFAULT = "gemini-3.5-flash-lite";
-const BANNED = [/terenak/i, /nomor\s*(1|satu)/i, /paling\s+murah/i, /termurah/i, /terbaik/i, /dijamin/i, /\bpasti\b/i, /\bviral\b/i, /\bsehat\b/i, /tanpa\s+pengawet/i, /murah\s+banget/i, /pilihan\s+berkualitas/i, /berkualitas/i, /\bsegar\b/i, /bahan\s+pilihan/i, /cabai\s+pilihan/i, /resep\s+rahasia/i, /favorit\s+pelanggan/i];
+const BANNED = [/terenak/i, /nomor\s*(1|satu)/i, /paling\s+murah/i, /termurah/i, /terbaik/i, /dijamin/i, /\bpasti\b/i, /\bviral\b/i, /\bsehat\b/i, /tanpa\s+pengawet/i, /murah\s+banget/i, /pilihan\s+berkualitas/i, /berkualitas/i, /\bsegar\b/i, /bahan\s+pilihan/i, /cabai\s+pilihan/i, /resep\s+rahasia/i, /favorit\s+pelanggan/i, /\bpaling\b/i, /energi/i];
+const FOOD_PROPS = ["pulen", "renyah", "gurih", "empuk", "juicy", "lembut", "crispy", "kenyal", "wangi", "harum", "gembul"];
 // Words that imply a fact we only allow when the owner supplied it.
 const NEEDS_INPUT: { re: RegExp; field: (r: PackRequest) => boolean }[] = [
   { re: /\bhalal\b/i, field: (r) => r.halal === true },
@@ -44,10 +45,10 @@ function prompt(req: PackRequest): string {
     req.halal === true ? "Pemilik menyatakan produk halal (boleh disebut 'halal')." : "Jangan klaim halal.",
   ].filter(Boolean);
   return `Kamu penulis caption Instagram untuk usaha kecil di Indonesia. Tulis paket 7 hari (hari 1 sampai 7) dalam Bahasa Indonesia yang natural, sesuai gaya bahasa.
-Aturan: kalimat pertama harus menarik perhatian; satu ajakan bertindak (CTA) per caption; panjang caption 80 sampai 220 karakter; maksimal 3 emoji; 5 sampai 8 hashtag (campur nama kota, produk, dan umum); jangan mengarang fakta, harga, testimoni, atau klaim ("terenak", "nomor 1", "dijamin") yang tidak ada di data; tema tiap hari berbeda (sorotan menu, di balik dapur, cara pesan, promo atau paket, cerita singkat usaha dari data brief, akhir pekan, ajakan mencoba).
+Aturan: kalimat pertama harus menarik perhatian; satu ajakan bertindak (CTA) per caption; panjang caption 80 sampai 220 karakter; maksimal 3 emoji; 5 sampai 8 hashtag (campur nama kota, produk, dan umum); jangan mengarang fakta, harga, testimoni, atau klaim ("terenak", "nomor 1", "dijamin") yang tidak ada di data; JANGAN pakai kata: paling, segar, berkualitas, terbaik, energi, bahan pilihan; jangan menyebut rasa atau tekstur (pulen, renyah, gurih, lembut, crispy) yang tidak tertulis di data; kalimat pembuka tiap hari harus berbeda; tema tiap hari berbeda (sorotan menu, di balik dapur, cara pesan, promo atau paket, cerita singkat usaha dari data brief, akhir pekan, ajakan mencoba).
 Data usaha:
 ${lines.join("\n")}
-Contoh gaya (jangan disalin): usaha kopi, gaya santai: {"day":2,"theme":"Sorotan menu","caption":"Sore gini paling enak ngopi pelan-pelan. Es kopi susu gula aren Kopi Sore, manisnya pas, ampasnya nggak pahit. Mampir ya.","hashtags":["#KopiSore","#Surabaya","#KopiSusu","#NgopiSore","#KulinerSurabaya"],"bestTime":"16:00 WIB"}
+Contoh gaya (jangan disalin): usaha kopi, gaya santai: {"day":2,"theme":"Sorotan menu","caption":"Sore gini enak ngopi pelan-pelan. Es kopi susu gula aren Kopi Sore, manisnya pas, ampasnya nggak pahit. Mampir ya.","hashtags":["#KopiSore","#Surabaya","#KopiSusu","#NgopiSore","#KulinerSurabaya"],"bestTime":"16:00 WIB"}
 Contoh gaya: ayam geprek, gaya semangat: {"day":1,"theme":"Sorotan menu","caption":"Yang suka pedas, ini giliran kamu! Ayam geprek garing dengan sambal bawang diulek dadakan. DM sekarang, siap diantar.","hashtags":["#AyamGeprek","#Malang","#PedasMantap","#KulinerMalang","#MakanSiang"],"bestTime":"11:30 WIB"}
 Balas HANYA JSON array berisi 7 objek: {"day":1,"theme":"...","caption":"...","hashtags":["#..."],"bestTime":"HH:MM WIB"}.`;
 }
@@ -63,6 +64,9 @@ export function checkDay(d: unknown, i: number, req?: PackRequest): { day?: DayP
   const ban = BANNED.find((re) => re.test(caption));
   if (ban) return { why: "banned " + ban };
   if (req) {
+    const brief = JSON.stringify(req).toLowerCase();
+    const prop = FOOD_PROPS.find((w) => new RegExp(`\\b${w}\\b`, "i").test(caption) && !brief.includes(w));
+    if (prop) return { why: "food property not in brief: " + prop };
     const need = NEEDS_INPUT.find((n) => n.re.test(caption) && !n.field(req));
     if (need) return { why: "unsupported claim " + need.re };
   }
