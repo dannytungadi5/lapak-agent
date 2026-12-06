@@ -110,3 +110,6 @@ no signature is needed.
 - Never commit `.env`. The seller key (`X402_API_KEY`) is server-side only.
 - The buyer (`scripts/buy.ts`) is a test/demo client; any x402-compatible
   client can buy a pack the same way.
+
+## Request limits
+`POST /caption-pack` accepts at most 4096 bytes (4097 returns 413). Every other POST route accepts at most 8192 bytes (8193 returns 413).
