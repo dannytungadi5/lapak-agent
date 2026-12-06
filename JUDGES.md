@@ -14,7 +14,7 @@ Attribution tag: `celo_0dab2b354903` (derived from the repo slug)
 | 1-2 | https://lapak-agent.pages.dev/order.html#demo | A full 7-day pack with copy buttons and .txt download. No login. It is labelled SAMPLE: a hand-written example of the format, not model output and not a customer. |
 | 2-3 | https://lapak-agent.pages.dev/evidence.html | Every claim, with status. Pending items say pending. |
 | 3-4 | https://lapak-agent.pages.dev/order.html | The brief form and the exact x402 request: `POST /caption-pack`, answered with HTTP 402 until a valid payment is attached. |
-| 4-5 | `curl -i -X POST https://lapak-agent.pages.dev/caption-pack -H 'content-type: application/json' -d '{"businessName":"Test","category":"makanan","mainProduct":"bakso"}'` | The unpaid response. HTTP 402 with payment terms: Celo mainnet (eip155:42220), USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e`, 990000 base units (= $0.99), payTo `0x11E8bC82fbB03936Ef7Fc610158d931626a4A1a5`. Settlement needs the facilitator key (see limits). |
+| 4-5 | `curl -i -X POST https://lapak-agent.pages.dev/caption-pack -H 'content-type: application/json' -d '{"businessName":"Test","category":"makanan","mainProduct":"bakso"}'` | The unpaid response. HTTP 402 with payment terms: Celo mainnet (eip155:42220), USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e`, 990000 base units (= $0.99), payTo `0x11E8bC82fbB03936Ef7Fc610158d931626a4A1a5`. Settlement is untested (see limits). |
 | 5-6 | Evidence page, transaction rows | Explorer links for the first purchase, ERC-8004 registration and USDT to IDRX swap appear there only after the transactions exist. |
 
 ## What is real today
@@ -26,7 +26,7 @@ Attribution tag: `celo_0dab2b354903` (derived from the repo slug)
 
 ## Honest limits
 
-- Payment settlement is not enabled until the Celo x402 facilitator API key is set, so a paid request cannot complete yet.
+- Payment settlement is untested: the facilitator key is set, but no paid request has completed yet.
 - No real purchase yet. No transaction hash is claimed anywhere on the site.
 - ERC-8004 registration is not done yet.
 - The USDT to IDRX conversion is not done yet. The x402 facilitator does not settle IDRX, so the plan is a manual swap after the first sale.
