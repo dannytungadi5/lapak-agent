@@ -22,7 +22,7 @@ Attribution tag: `celo_0dab2b354903` (derived from the repo slug)
 - Public code, a deployed seller endpoint, and a published registration file at `/.well-known/agent-registration.json`.
 - ERC-8004 registration is done: agent ID 10286 on Celo mainnet, tx 0x0fed8e4a642f52d9940f597b9197cb1aaa11f3209c0d0ba960f8c671cb1b0456 (https://celoscan.io/tx/0x0fed8e4a642f52d9940f597b9197cb1aaa11f3209c0d0ba960f8c671cb1b0456).
 - A caption generator with a quality gate (7 days, length limits, banned claims, facts only from the brief, duplicate check) and a template fallback; packs are mixed, part model and part template. Each response states which engine produced it.
-- An order link that reopens the pack with no login. The pack travels in the URL fragment. After a paid request the server also keeps the pack for 7 days under an unguessable token, and a per-wallet index of tokens, so the buyer can reopen it or list purchases on /check (wallet signature, no transaction). Nothing else is stored.
+- An order link that reopens the pack with no login. The pack travels in the URL fragment. After a paid request the server also keeps, for 7 days, the pack with the payer address and payment nonce under an unguessable token, plus a per-payer index of tokens, so the buyer can reopen it or list purchases on /check (wallet signature, no transaction). A /check request also leaves a 15-minute nonce marker to block replay. Nothing else is stored.
 - Tested on 8 sample food businesses (internal test, not customers).
 
 ## Tagged onchain activity (mechanism proof only)

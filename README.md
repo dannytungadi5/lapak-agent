@@ -1,6 +1,6 @@
 # Lapak Agent
 
-An AI storefront for Indonesian small businesses (UMKM). It sells one concrete
+A storefront run by an agent, for Indonesian small businesses (UMKM). It sells one concrete
 service: a **7-day pack of ready-to-post Instagram captions and hashtags**,
 written in natural Bahasa Indonesia for the buyer's specific business. Buyers
 pay per request in USDT over **x402 on Celo mainnet**; the operator converts
@@ -33,12 +33,21 @@ Built for the Celo "Agents Open for Business" hackathon (Loops House, Dec 2026).
 ## Repo layout
 
 ```
-src/server.ts           seller server (Hono + @x402/hono)
-src/generator.ts        the caption pack generator (the product)
+src/server.ts           local seller server (Node entry for the app)
+src/app.ts              the Hono app: x402 payment middleware, routes, 4096/8192-byte POST limits
+functions/[[path]].ts   Cloudflare Pages Function entry: serves the app and adds security headers to API responses
+src/generator.ts        template caption pack generator and the product's fallback text
+src/llm.ts              model step with the quality gate (checkDay), per-day retry and honest engine label
+src/receipts.ts         7-day pack storage (KV, optional), /api/receipt/:token, wallet-signed /api/check
+src/swap.ts             operator swap proxy for Textile FX (/api/swap/*, enabled by SWAP_ENABLED)
+public/                 static pages: index, order, evidence, pay, check, receipt, swap, 404, brand assets, _headers
 src/x402-facilitator.ts facilitator client with API key
 src/config.ts           network, asset, price, identity config
 src/registration.ts     ERC-8004 registration file
 scripts/buy.ts          buyer test client (pays and prints a pack)
+scripts/test-llm-5.mts  quality gate test on sample businesses (needs a model key)
+scripts/test-receipts.mts receipts and /api/check tests
+scripts/smoke.mts       smoke test
 scripts/register-8004.ts register the agent on ERC-8004
 scripts/textile-swap.ts USDT<->IDRX conversion on Textile FX (tagged)
 scripts/payout-idrx.ts  IDRX payout transfer (tagged)
@@ -110,6 +119,12 @@ no signature is needed.
 - Never commit `.env`. The seller key (`X402_API_KEY`) is server-side only.
 - The buyer (`scripts/buy.ts`) is a test/demo client; any x402-compatible
   client can buy a pack the same way.
+
+## What the server stores
+Only when the `PACKS` KV binding is set. After a paid request: the pack, the payer address and payment nonce under `pack:<token>` (7 days); a `payer:<address>` index of that payer's tokens (7 days); and a short-lived `nonce:<value>` marker (15 minutes) that stops a signed /check request from being replayed. No names, emails or accounts are collected.
+
+## Pages
+`/` pitch and proof, `/order` brief form and demo, `/evidence` claims and transactions, `/pay` pay with a wallet from a brief link, `/check` list your packs from the last 7 days (wallet signature, no transaction), `/swap` operator USDT to IDRX swap (owner wallet signs).
 
 ## Request limits
 `POST /caption-pack` accepts at most 4096 bytes (4097 returns 413). Every other POST route accepts at most 8192 bytes (8193 returns 413).
