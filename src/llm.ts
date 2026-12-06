@@ -65,7 +65,7 @@ export function checkDay(d: unknown, i: number, req?: PackRequest): { day?: DayP
   const tags = Array.isArray(x?.hashtags) ? (x.hashtags as unknown[]).filter((t): t is string => typeof t === "string") : [];
   const bestTime = typeof x?.bestTime === "string" ? x.bestTime : "18:00 WIB";
   if (caption.length < 60 || caption.length > 300 || !theme) return { why: "length/theme" };
-  if (tags.length < 4 || tags.length > 10) return { why: "hashtags" };
+  if (tags.length < 5 || tags.length > 8) return { why: "hashtags" };
   const ban = BANNED.find((re) => re.test(caption + " " + tags.join(" ")));
   if (ban) return { why: "banned " + ban };
   if (req) {
