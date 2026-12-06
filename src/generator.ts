@@ -32,7 +32,7 @@ export interface CaptionPack {
   days: DayPlan[];
   generatedAt: string;
   language: "id";
-  engine?: "template" | "llm";
+  engine?: "template" | "llm" | "mixed";
 }
 
 // Seeded PRNG (mulberry32) so the same business gets a stable pack.

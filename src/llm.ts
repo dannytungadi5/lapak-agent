@@ -47,31 +47,42 @@ Contoh gaya: ayam geprek, gaya semangat: {"day":1,"theme":"Sorotan menu","captio
 Balas HANYA JSON array berisi 7 objek: {"day":1,"theme":"...","caption":"...","hashtags":["#..."],"bestTime":"HH:MM WIB"}.`;
 }
 
-export function validateDays(raw: unknown, req?: PackRequest): DayPlan[] | null {
-  if (!Array.isArray(raw) || raw.length !== 7) return null;
-  const out: DayPlan[] = [];
-  for (let i = 0; i < 7; i++) {
-    const d = raw[i] as Record<string, unknown>;
-    const caption = typeof d?.caption === "string" ? d.caption.trim() : "";
-    const theme = typeof d?.theme === "string" ? d.theme.trim() : "";
-    const tags = Array.isArray(d?.hashtags) ? (d.hashtags as unknown[]).filter((t): t is string => typeof t === "string") : [];
-    const bestTime = typeof d?.bestTime === "string" ? d.bestTime : "18:00 WIB";
-    if (caption.length < 60 || caption.length > 300 || !theme) return null;
-    if (tags.length < 4 || tags.length > 10) return null;
-    if (BANNED.some((re) => re.test(caption))) return null;
-    if (req && NEEDS_INPUT.some((n) => n.re.test(caption) && !n.field(req))) return null;
-    if (!/^\d{1,2}[:.]\d{2}/.test(bestTime)) return null;
-    out.push({
+export function checkDay(d: unknown, i: number, req?: PackRequest): { day?: DayPlan; why?: string } {
+  const x = d as Record<string, unknown>;
+  const caption = typeof x?.caption === "string" ? x.caption.trim() : "";
+  const theme = typeof x?.theme === "string" ? x.theme.trim() : "";
+  const tags = Array.isArray(x?.hashtags) ? (x.hashtags as unknown[]).filter((t): t is string => typeof t === "string") : [];
+  const bestTime = typeof x?.bestTime === "string" ? x.bestTime : "18:00 WIB";
+  if (caption.length < 60 || caption.length > 300 || !theme) return { why: "length/theme" };
+  if (tags.length < 4 || tags.length > 10) return { why: "hashtags" };
+  const ban = BANNED.find((re) => re.test(caption));
+  if (ban) return { why: "banned " + ban };
+  if (req) {
+    const need = NEEDS_INPUT.find((n) => n.re.test(caption) && !n.field(req));
+    if (need) return { why: "unsupported claim " + need.re };
+  }
+  if (!/^\d{1,2}[:.]\d{2}/.test(bestTime)) return { why: "time" };
+  return {
+    day: {
       day: i + 1,
       theme,
       caption,
       hashtags: tags.map((t) => (t.startsWith("#") ? t : `#${t.replace(/\s+/g, "")}`)),
       bestTime,
-    });
+    },
+  };
+}
+
+// Whole-pack check, kept for tests: all 7 days valid and no two days too similar.
+export function validateDays(raw: unknown, req?: PackRequest): DayPlan[] | null {
+  if (!Array.isArray(raw) || raw.length !== 7) return null;
+  const out: DayPlan[] = [];
+  for (let i = 0; i < 7; i++) {
+    const r = checkDay(raw[i], i, req);
+    if (!r.day) return null;
+    out.push(r.day);
   }
-  for (let i = 0; i < out.length; i++)
-    for (let j = i + 1; j < out.length; j++)
-      if (jaccard(words(out[i].caption), words(out[j].caption)) > 0.6) return null;
+  for (let i = 0; i < 7; i++) for (let j = i + 1; j < 7; j++) if (jaccard(words(out[i].caption), words(out[j].caption)) > 0.6) return null;
   return out;
 }
 
@@ -113,26 +124,49 @@ async function callModel(env: Env, text: string): Promise<string> {
   throw new Error("no llm key");
 }
 
-export async function generateDaysWithLLM(req: PackRequest, env: Env): Promise<DayPlan[] | null> {
+function dayPrompt(req: PackRequest, days: number[]): string {
+  return prompt(req).replace("paket 7 hari (hari 1 sampai 7)", `hari nomor ${days.join(", ")} saja`).replace("array berisi 7 objek", `array berisi ${days.length} objek (day diisi ${days.join(", ")})`);
+}
+
+function parseArr(t: string): unknown[] {
+  const v = JSON.parse(t);
+  return Array.isArray(v) ? v : [];
+}
+
+// Returns 7 slots: an accepted LLM day, or null where the model could not produce a valid one.
+export async function generateDaysWithLLM(req: PackRequest, env: Env, log?: (m: string) => void): Promise<(DayPlan | null)[] | null> {
   if (!env.NVIDIA_API_KEY && !env.GEMINI_API_KEY) return null;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  const slots: (DayPlan | null)[] = Array(7).fill(null);
+  let todo = [0, 1, 2, 3, 4, 5, 6];
+  for (let attempt = 0; attempt < 3 && todo.length; attempt++) {
     try {
-      const days = validateDays(JSON.parse(await callModel(env, prompt(req))), req);
-      if (days) return days;
-    } catch {
-      /* retry once, then fall back */
+      const raw = parseArr(await callModel(env, attempt === 0 ? prompt(req) : dayPrompt(req, todo.map((i) => i + 1))));
+      todo.forEach((slot, k) => {
+        const r = checkDay(raw[k], slot, req);
+        if (!r.day) return log?.(`day ${slot + 1}: ${r.why}`);
+        const dup = slots.some((o) => o && jaccard(words(o.caption), words(r.day!.caption)) > 0.6);
+        if (dup) return log?.(`day ${slot + 1}: too similar`);
+        slots[slot] = r.day;
+      });
+    } catch (e) {
+      log?.("call failed: " + (e as Error).message);
     }
+    todo = slots.map((d, i) => (d ? -1 : i)).filter((i) => i >= 0);
   }
-  return null;
+  return slots.some(Boolean) ? slots : null;
 }
 
 export async function generatePackSmart(
   req: PackRequest,
   env: Env,
   template: (r: PackRequest) => CaptionPack,
+  log?: (m: string) => void,
 ): Promise<CaptionPack> {
   const base = template(req); // also validates required fields
-  const days = await generateDaysWithLLM(req, env);
-  if (days) return { ...base, days, engine: "llm" };
-  return { ...base, engine: "template" };
+  const slots = await generateDaysWithLLM(req, env, log);
+  if (!slots) return { ...base, engine: "template" };
+  const llmCount = slots.filter(Boolean).length;
+  const days = slots.map((d, i) => d ?? base.days[i]);
+  // Honest engine label: "llm" only when every day came from the model.
+  return { ...base, days, engine: llmCount === 7 ? "llm" : "mixed" };
 }
