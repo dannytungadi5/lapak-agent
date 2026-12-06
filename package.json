@@ -1,0 +1,35 @@
+{
+  "name": "lapak-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lapak Agent - an AI storefront that sells 7-day Instagram caption packs to Indonesian small businesses, paid per request over x402 on Celo.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "seller": "tsx src/server.ts",
+    "buyer": "tsx scripts/buy.ts",
+    "register:8004": "tsx scripts/register-8004.ts",
+    "swap": "tsx scripts/textile-swap.ts",
+    "payout": "tsx scripts/payout-idrx.ts",
+    "typecheck": "tsc --noEmit",
+    "tag": "tsx scripts/print-tag.ts"
+  },
+  "dependencies": {
+    "@celo/attribution-tags": "^0.7.0",
+    "@hono/node-server": "^1.13.0",
+    "@x402/core": "^2.33.0",
+    "@x402/evm": "^2.33.0",
+    "@x402/fetch": "^2.33.0",
+    "@x402/hono": "^2.33.0",
+    "hono": "^4.13.23",
+    "viem": "^2.58.10"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "wrangler": "^4.171.0"
+  }
+}
