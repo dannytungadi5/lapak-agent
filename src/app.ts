@@ -6,6 +6,7 @@ import { resolveConfig, type RuntimeEnv } from "./config.js";
 import { generatePack, type PackRequest } from "./generator.js";
 import { generatePackSmart } from "./llm.js";
 import { registrationFile } from "./registration.js";
+import { registerReceiptRoutes, savePack } from "./receipts.js";
 
 // Builds the whole app from a runtime env, so the same code serves Node
 // (process.env) and Cloudflare Pages Functions (context.env).
@@ -52,6 +53,8 @@ export function createApp(env: RuntimeEnv) {
     }),
   );
 
+  registerReceiptRoutes(app, env as Record<string, unknown>, config.asset.address);
+
   app.get("/health", (c) => c.json({ ok: true, network: config.network }));
 
   // ERC-8004 registration file
@@ -87,7 +90,14 @@ export function createApp(env: RuntimeEnv) {
       const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(pack))))
         .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
       const origin = new URL(c.req.url).origin;
-      return c.json({ ...pack, orderUrl: `${origin}/order.html#${b64}` });
+      let orderUrl = `${origin}/order.html#${b64}`;
+      try {
+        const token = await savePack(env as Record<string, unknown>, pack, c.req.header("payment-signature") ?? c.req.header("x-payment"));
+        if (token) orderUrl = `${origin}/receipt.html#${token}`;
+      } catch {
+        /* storage is optional: fall back to the stateless link */
+      }
+      return c.json({ ...pack, orderUrl });
     } catch (err) {
       return c.json({ error: (err as Error).message }, 400);
     }
