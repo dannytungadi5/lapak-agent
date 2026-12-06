@@ -136,7 +136,7 @@ function dayPlans(
     },
     {
       theme: "Ajakan mencoba",
-      caption: `Belum coba ${p} dari ${b}? ${e()} Yuk coba.${priceLine} ${c()}`,
+      caption: `Belum coba ${p} dari ${b}? ${e()}${priceLine} ${c()}`,
       time: "17:00 WIB",
     },
   ];
