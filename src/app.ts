@@ -7,6 +7,7 @@ import { generatePack, type PackRequest } from "./generator.js";
 import { generatePackSmart } from "./llm.js";
 import { registrationFile } from "./registration.js";
 import { registerReceiptRoutes, savePack } from "./receipts.js";
+import { registerSwapRoutes } from "./swap.js";
 
 // Builds the whole app from a runtime env, so the same code serves Node
 // (process.env) and Cloudflare Pages Functions (context.env).
@@ -54,6 +55,7 @@ export function createApp(env: RuntimeEnv) {
   );
 
   registerReceiptRoutes(app, env as Record<string, unknown>, config.asset.address);
+  registerSwapRoutes(app, env as Record<string, unknown>);
 
   app.get("/health", (c) => c.json({ ok: true, network: config.network }));
 

@@ -20,7 +20,7 @@ const API_PATHS = new Set([
 
 export const onRequest = (context: PagesContext) => {
   const { pathname } = new URL(context.request.url);
-  if (!API_PATHS.has(pathname) && !pathname.startsWith("/api/receipt/") && pathname !== "/api/check") {
+  if (!API_PATHS.has(pathname) && !pathname.startsWith("/api/receipt/") && pathname !== "/api/check" && !pathname.startsWith("/api/swap/")) {
     return context.next();
   }
   const { app } = createApp(context.env);
