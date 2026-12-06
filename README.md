@@ -4,7 +4,7 @@ A storefront run by an agent, for Indonesian small businesses (UMKM). It sells o
 service: a **7-day pack of ready-to-post Instagram captions and hashtags**,
 written in natural Bahasa Indonesia for the buyer's specific business. Buyers
 pay per request in USDT over **x402 on Celo mainnet**; the operator plans to convert any
-revenue to **IDRX on Textile FX** and pay out in rupiah (no revenue exists yet; see `JUDGES.md`). One tagged 1.00 USDT to IDRX swap has been done as a mechanism proof (see `JUDGES.md`).
+revenue to **IDRX on Textile FX** and pay out in rupiah (no revenue exists yet; see `JUDGES.md`). Two tagged 1.00 USDT to IDRX swaps have been done as a mechanism proof (see `JUDGES.md`).
 
 Built for the Celo "Agents Open for Business" hackathon (Loops House, Dec 2026).
 
