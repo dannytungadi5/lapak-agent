@@ -10,34 +10,33 @@ import { registrationFile } from "./registration.js";
 // (process.env) and Cloudflare Pages Functions (context.env).
 export function createApp(env: RuntimeEnv) {
   const config = resolveConfig(env);
-  if (!config.sellerPayTo) {
-    throw new Error("SELLER_PAY_TO is required (public address that receives payments).");
-  }
+  const configured = Boolean(config.sellerPayTo);
 
   const server = new x402ResourceServer(makeFacilitator(config));
   server.register("eip155:*", new ExactEvmScheme());
 
-  const routes = {
-    "POST /caption-pack": {
-      accepts: [
-        {
-          scheme: "exact",
-          network: config.network,
-          payTo: config.sellerPayTo,
-          price: {
-            amount: config.priceAtomic,
-            asset: config.asset.address,
-            extra: { name: config.asset.name, version: config.asset.version },
-          },
-        },
-      ],
-      description:
-        "7-day Instagram caption + hashtag pack for an Indonesian small business (UMKM). POST JSON: businessName, category, mainProduct, optional city, tone, promo, priceNote.",
-    },
-  };
-
   const app = new Hono();
-  app.use(paymentMiddleware(routes, server)); // routes FIRST, then server
+  if (configured) {
+    const routes = {
+      "POST /caption-pack": {
+        accepts: [
+          {
+            scheme: "exact" as const,
+            network: config.network,
+            payTo: config.sellerPayTo!,
+            price: {
+              amount: config.priceAtomic,
+              asset: config.asset.address,
+              extra: { name: config.asset.name, version: config.asset.version },
+            },
+          },
+        ],
+        description:
+          "7-day Instagram caption + hashtag pack for an Indonesian small business (UMKM). POST JSON: businessName, category, mainProduct, optional city, tone, promo, priceNote.",
+      },
+    };
+    app.use(paymentMiddleware(routes, server)); // routes FIRST, then server
+  }
 
   // Public landing: what this agent is, what it sells, how to buy.
   app.get("/", (c) =>
@@ -48,6 +47,7 @@ export function createApp(env: RuntimeEnv) {
       price: `${config.priceAtomic} base units of ${config.asset.symbol} on ${config.network}`,
       buy: "POST /caption-pack with an x402 payment header",
       registration: "/.well-known/agent-registration.json",
+      status: configured ? "live" : "deployed, seller wallet pending",
     }),
   );
 
@@ -58,7 +58,20 @@ export function createApp(env: RuntimeEnv) {
     c.json(registrationFile(config)),
   );
 
-  // The paid endpoint.
+  // The paid endpoint. Before the seller wallet is configured, explain instead.
+  if (!configured) {
+    app.post("/caption-pack", (c) =>
+      c.json(
+        {
+          error: "seller_not_configured",
+          message:
+            "Lapak Agent is deployed but its seller wallet is not configured yet. Set SELLER_PAY_TO and X402_API_KEY, then this endpoint sells caption packs over x402.",
+        },
+        503,
+      ),
+    );
+    return { app, config };
+  }
   app.post("/caption-pack", async (c) => {
     let body: PackRequest;
     try {
