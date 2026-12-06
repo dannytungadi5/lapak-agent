@@ -4,7 +4,7 @@
 import type { CaptionPack, DayPlan, PackRequest } from "./generator.js";
 
 const MODEL_DEFAULT = "gemini-3.5-flash-lite";
-const BANNED = [/terenak/i, /nomor\s*(1|satu)/i, /paling\s+murah/i, /termurah/i, /terbaik/i, /dijamin/i, /\bpasti\b/i, /\bviral\b/i, /\bsehat\b/i, /tanpa\s+pengawet/i, /murah\s+banget/i, /pilihan\s+berkualitas/i, /berkualitas/i, /\bsegar\b/i, /bahan\s+pilihan/i, /cabai\s+pilihan/i, /resep\s+rahasia/i, /favorit\s+pelanggan/i, /\bpaling\b/i, /energi/i, /leleh/i, /memanjakan/i, /kehangatan/i, /istirahat/i, /orang (terdekat|tersayang)/i, /hari libur/i, /eksklusif/i, /keluarga/i, /\bsekarang\b/i, /praktis/i, /nagih/i, /keringetan/i, /pesan sekarang/i, /waktu yang pas/i, /\bpas banget\b/i, /bikin\s+\w+/i, /\bselalu\b/i, /setiap hari/i, /dinantikan/i, /wajib coba/i, /menggugah/i, /traktir/i, /teman kantor/i, /makan siang/i, /jam istirahat/i, /\bfoodie\b/i, /umkmnaikkelas/i, /kedai/i, /teliti/i, /\bsetia\b/i, /porsi\w*\s+(pas|cukup|besar)/i, /keaslian/i, /\bkhas\b/i, /disiapkan/i, /\bdi balik dapur\b/i, /mari mampir/i, /untuk keluarga/i, /pelanggan\s+setia/i, /\bantre\b/i, /\badmin\b/i, /\bdi bio\b/i, /kontak (kami|di)/i, /berawal dari/i, /dapur kecil/i, /langsung di dapur/i, /diracik/i, /dirangkai/i, /konsisten/i, /sekarang juga/i, /\bsegera\b/i, /hari ini juga/i, /amankan/i, /mengamankan/i, /istimewa/i, /kelezatan/i, /sensasi/i, /🛵/, /khusus .* ini/i, /setiap hari kami/i, /jangan (lewatkan|tunggu)/i];
+const BANNED = [/terenak/i, /nomor\s*(1|satu)/i, /paling\s+murah/i, /termurah/i, /terbaik/i, /dijamin/i, /\bpasti\b/i, /\bviral\b/i, /\bsehat\b/i, /tanpa\s+pengawet/i, /murah\s+banget/i, /pilihan\s+berkualitas/i, /berkualitas/i, /\bsegar\b/i, /bahan\s+pilihan/i, /cabai\s+pilihan/i, /resep\s+rahasia/i, /favorit\s+pelanggan/i, /\bpaling\b/i, /energi/i, /leleh/i, /memanjakan/i, /kehangatan/i, /istirahat/i, /orang (terdekat|tersayang)/i, /hari libur/i, /santap (siang|malam|pagi)/i, /makan (malam|pagi)/i, /sarapan/i, /brunch/i, /tanpa ribet/i, /pilihan pas/i, /lengkap tanpa/i, /kemudahan/i, /keelokan/i, /keindahan/i, /sempurna/i, /\bpas\b/i, /eksklusif/i, /keluarga/i, /\bsekarang\b/i, /praktis/i, /nagih/i, /keringetan/i, /pesan sekarang/i, /waktu yang pas/i, /\bpas banget\b/i, /bikin\s+\w+/i, /\bselalu\b/i, /setiap hari/i, /dinantikan/i, /wajib coba/i, /menggugah/i, /traktir/i, /teman kantor/i, /makan siang/i, /jam istirahat/i, /\bfoodie\b/i, /umkmnaikkelas/i, /kedai/i, /teliti/i, /\bsetia\b/i, /porsi\w*\s+(pas|cukup|besar)/i, /keaslian/i, /\bkhas\b/i, /disiapkan/i, /\bdi balik dapur\b/i, /mari mampir/i, /untuk keluarga/i, /pelanggan\s+setia/i, /\bantre\b/i, /\badmin\b/i, /\bdi bio\b/i, /kontak (kami|di)/i, /berawal dari/i, /dapur kecil/i, /langsung di dapur/i, /diracik/i, /dirangkai/i, /konsisten/i, /sekarang juga/i, /\bsegera\b/i, /hari ini juga/i, /amankan/i, /mengamankan/i, /istimewa/i, /kelezatan/i, /sensasi/i, /🛵/, /khusus .* ini/i, /setiap hari kami/i, /jangan (lewatkan|tunggu)/i];
 const FOOD_PROPS = ["panas", "hangat", "fresh", "dadakan", "diulek", "homemade", "resep", "racikan", "khas", "pulen", "renyah", "gurih", "empuk", "juicy", "lembut", "crispy", "kenyal", "wangi", "harum", "gembul"];
 // Words that imply a fact we only allow when the owner supplied it.
 const inBrief = (r: PackRequest, re: RegExp) => re.test(JSON.stringify(r));
@@ -78,9 +78,12 @@ export function checkDay(d: unknown, i: number, req?: PackRequest): { day?: DayP
     if (/promo|paket|diskon|gratis/i.test(theme + caption) && !req.promo) return { why: "promo not in brief" };
     const k = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
     const cityK = k(req.city ?? "");
-    const allowed = new Set<string>([k(req.businessName), cityK, cityK ? "kuliner" + cityK : "", cityK ? k(req.businessName) + cityK : "", k(req.mainProduct), ...req.mainProduct.split(/\s+dan\s+|,/).map(k), ...(req.menuItems ?? []).map(k), k(req.signatureDish ?? ""), /^(makanan|minuman)$/i.test(req.category) ? "" : k(req.category)].filter(Boolean));
+    const allowed = new Set<string>([k(req.businessName), cityK, cityK ? "kuliner" + cityK : "", cityK && !k(req.businessName).includes(cityK) ? k(req.businessName) + cityK : "", k(req.mainProduct), ...req.mainProduct.split(/\s+dan\s+|,/).map(k), ...(req.menuItems ?? []).map(k), k(req.signatureDish ?? ""), /^(makanan|minuman)$/i.test(req.category) ? "" : k(req.category)].filter(Boolean));
     const badTag = tags.find((t) => !allowed.has(k(t)));
     if (badTag) return { why: "hashtag not from brief: " + badTag };
+    const briefTxt = JSON.stringify(req).toLowerCase();
+    const meal = /sarapan|santap siang|makan siang|makan malam|santap malam|brunch/i.exec(caption);
+    if (meal && !briefTxt.includes(meal[0].toLowerCase())) return { why: "mealtime use-case not in brief: " + meal[0] };
     const bn = req.businessName.toLowerCase();
     const cl = caption.toLowerCase();
     if (!cl.includes(bn) && cl.includes(bn.replace(/\s+/g, ""))) return { why: "business name misspelled" };
@@ -200,9 +203,9 @@ export async function generatePackSmart(
 ): Promise<CaptionPack> {
   const base = template(req); // also validates required fields
   const slots = await generateDaysWithLLM(req, env, log);
-  if (!slots) return { ...base, engine: "template" };
+  if (!slots) return { ...base, engine: "template", llmDays: 0 };
   const llmCount = slots.filter(Boolean).length;
   const days = slots.map((d, i) => d ?? base.days[i]);
   // Honest engine label: "llm" only when every day came from the model.
-  return { ...base, days, engine: llmCount === 7 ? "llm" : "mixed" };
+  return { ...base, days, engine: llmCount === 7 ? "llm" : "mixed", llmDays: llmCount };
 }

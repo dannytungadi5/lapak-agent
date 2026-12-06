@@ -33,6 +33,7 @@ export interface CaptionPack {
   generatedAt: string;
   language: "id";
   engine?: "template" | "llm" | "mixed";
+  llmDays?: number; // how many of the 7 days came from the model (0 = all template)
 }
 
 // Seeded PRNG (mulberry32) so the same business gets a stable pack.
@@ -145,7 +146,7 @@ function dayPlans(
   const anchor = [slug(req.businessName), cty].filter((t) => t.length > 1);
   const pool: string[] = [req.category && !/^(makanan|minuman)$/i.test(req.category) ? slug(req.category) : "", cty && /makanan|minuman/i.test(req.category) ? `#Kuliner${cty.slice(1)}` : ""];
   for (const m of [...req.mainProduct.split(/\s+dan\s+|,/), ...(req.menuItems ?? []), req.signatureDish ?? ""]) if (m.trim()) pool.push(slug(m));
-  if (cty) pool.push(`${slug(req.businessName)}${cty.slice(1)}`);
+  if (cty && !slug(req.businessName).toLowerCase().includes(cty.toLowerCase())) pool.push(`${slug(req.businessName)}${cty.slice(1)}`);
   const uniq = (a: string[]) => { const seen = new Set<string>(); return a.filter((t) => { const k = t.toLowerCase(); if (t.length <= 2 || t.length > 26 || seen.has(k)) return false; seen.add(k); return true; }); };
   const extra = uniq(pool).filter((t) => !anchor.includes(t));
   const tagsFor = (n: number) => {
