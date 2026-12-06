@@ -4,7 +4,7 @@ Lapak Agent sells one finished job to Indonesian food businesses (UMKM): a 7-day
 
 Live: https://lapak-agent.pages.dev
 Code: https://github.com/dannytungadi5/lapak-agent
-Attribution tag: `celo_0dab2b354903` (derived from the repo slug)
+Attribution tags: `celo_2ce9366aa9ec` (Loops entry tag) and `celo_0dab2b354903` (derived from the repo slug). The second swap and its approval carry both.
 
 ## The path
 
@@ -31,7 +31,7 @@ All of it was made by the project owner. There are no independent customers, no 
 
 - Purchase 1: tx 0x2bf3f22e709de47a57fe0a008c0d3daf66eb00f543522a36cfa39ae75a9bf4f4 (0.99 USDT, payer 0x44456bfeEd7Cb0766d87f23312B4a011cbe0bBE3). The payer was funded with 1.00 USDT in tx 0xe708680a58b1c0a728336f1f63fa070ce5a519dbdfbd19a86192a86509f6cc9d by a wallet of the project owner.
 - Purchase 2 (test): tx 0xf7e86565d50a2e405df166a9ef74223a632fefc09741770a117b2859dcaa1c4e. Test purchase from a new wallet owned by the project owner, funded by the seller wallet (funding tx 0x9a879176061dcc9919142e88babd30c6449f107fd235b0bc44f9f51434e75678), not a customer.
-- Swap: one tagged 1.00 USDT to IDRX swap on Textile FX (Celo) from the seller wallet, IDRX received in the same wallet. Swap tx 0x757912d00b88bc54a1bef63e5e68776e4a1ed0ae6050c2b0e023e196c2fa9088, approval tx 0xb43b5770a1a3e9467e32fa27d37f0ac56bfc651923e82a27f231fb989c031562. Both end with the tag `celo_0dab2b354903`. Mechanism proof from the seller wallet balance, not revenue. The swap page is at `/swap` (operator tool).
+- Swaps: two tagged 1.00 USDT to IDRX swaps on Textile FX (Celo) from the seller wallet, IDRX received in the same wallet each time. Swap 1 tx 0x757912d00b88bc54a1bef63e5e68776e4a1ed0ae6050c2b0e023e196c2fa9088 (approval 0xb43b5770a1a3e9467e32fa27d37f0ac56bfc651923e82a27f231fb989c031562) carries `celo_0dab2b354903`. Swap 2 tx 0x86474cce4de9cd30df7413a31d1db93c95a3aa4867900b457a1144165d3e3717 (approval 0x7b650f85c5d0b82fd2520699d5ecdb9449168a600b0eefa8036a1df71b9e636d) carries both `celo_2ce9366aa9ec` and `celo_0dab2b354903`. Mechanism proof from the seller wallet balance, not revenue. The swap page is at `/swap` (operator tool).
 
 ## Honest limits
 

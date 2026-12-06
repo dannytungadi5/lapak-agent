@@ -10,7 +10,8 @@ const CHAIN_ID = 42220;
 const USDT = "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e";
 const IDRX = "0x18Bc5bcC660cf2B9cE3cd51a404aFe1a0cBD3C22";
 const AMOUNT = "1000000"; // 1.00 USDT (6 decimals)
-const TAG = "celo_0dab2b354903";
+const TAGS = ["celo_2ce9366aa9ec", "celo_0dab2b354903"];
+const TAG = TAGS.join(",");
 const ADDR = /^0x[0-9a-fA-F]{40}$/;
 
 type Env = Record<string, unknown>;
@@ -29,7 +30,7 @@ export function registerSwapRoutes(app: Hono, env: Env) {
   };
   app.get("/api/swap/config", (c) =>
     on()
-      ? c.json({ chainId: CHAIN_ID, sellToken: USDT, buyToken: IDRX, sellAmount: AMOUNT, tag: TAG, suffix: toDataSuffix(TAG) }, 200, h)
+      ? c.json({ chainId: CHAIN_ID, sellToken: USDT, buyToken: IDRX, sellAmount: AMOUNT, tag: TAG, suffix: toDataSuffix(TAGS) }, 200, h)
       : c.json({ error: "not_found" }, 404, h),
   );
   const trim = (t: string): string => {

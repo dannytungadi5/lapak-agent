@@ -22,11 +22,13 @@ Built for the Celo "Agents Open for Business" hackathon (Loops House, Dec 2026).
 - Agent registered on **ERC-8004** (Identity Registry
   `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`); registration file served at
   `/.well-known/agent-registration.json`.
-- Every operator transaction carries our **attribution tag** (ERC-8021 suffix,
-  derived from this repo's slug with `codeFromRepo` from
-  `@celo/attribution-tags`). The suffix is attached where the viem wallet
-  client is built (`scripts/lib/chain.ts`), so no call site can forget it.
-  For Textile swaps it is appended to the approval and swap calldata directly.
+- Operator transactions carry our **attribution tags** (ERC-8021 suffix): the
+  Loops entry tag `celo_2ce9366aa9ec` and the repo-derived `celo_0dab2b354903`
+  from `codeFromRepo` in `@celo/attribution-tags`. The first swap carries only
+  the repo tag; the second swap and its approval carry both. The suffix is
+  attached where the viem wallet client is built (`scripts/lib/chain.ts`), so no
+  call site can forget it. For Textile swaps it is appended to the approval and
+  swap calldata directly.
 - Our **x402 PayTo address** is registered on the entry form (x402 settlements
   carry no tag yet, so the hackathon counts payments to this address).
 
