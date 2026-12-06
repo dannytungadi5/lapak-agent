@@ -19,6 +19,18 @@ export function createApp(env: RuntimeEnv) {
   server.register("eip155:*", new ExactEvmScheme());
 
   const app = new Hono();
+  // Global body cap for every POST route (8 KB), incl. chunked bodies without content-length.
+  app.use("*", async (c, next) => {
+    if (c.req.method === "POST") {
+      const cl = c.req.header("content-length");
+      if (cl !== undefined && Number(cl) > 8192) return c.json({ error: "body too large" }, 413);
+      if (cl === undefined && c.req.raw.body) {
+        const buf = await c.req.raw.clone().arrayBuffer();
+        if (buf.byteLength > 8192) return c.json({ error: "body too large" }, 413);
+      }
+    }
+    return next();
+  });
   if (configured) {
     const routes = {
       "POST /caption-pack": {
