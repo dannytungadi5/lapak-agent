@@ -24,5 +24,12 @@ export const onRequest = (context: PagesContext) => {
     return context.next();
   }
   const { app } = createApp(context.env);
-  return app.fetch(context.request);
+  return Promise.resolve(app.fetch(context.request)).then((res) => {
+    const h = new Headers(res.headers);
+    h.set("X-Content-Type-Options", "nosniff");
+    h.set("Strict-Transport-Security", "max-age=31536000");
+    h.set("X-Frame-Options", "DENY");
+    h.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+  });
 };
