@@ -62,27 +62,12 @@ const TONE_EMOJI: Record<Tone, string[]> = {
   elegan: ["✨", "🤍", "🌙", "💎"],
 };
 
+// {ch} = " lewat <kanal dari brief>" or "" when the brief has no channel.
 const CTA: Record<Tone, string[]> = {
-  ramah: [
-    "Yuk dipesan, kami tunggu ya 😊",
-    "Boleh banget DM dulu untuk tanya-tanya 🤗",
-    "Pesan lewat DM ya 💛",
-  ],
-  semangat: [
-    "Gas order sekarang 🔥",
-    "DM sekarang untuk pesan! 💪",
-    "Order lewat DM ya ⚡",
-  ],
-  santai: [
-    "Santai aja, DM kalau mau pesan 😌",
-    "Mampir lewat DM kapan aja 🍃",
-    "Order gampang, tinggal DM ☕",
-  ],
-  elegan: [
-    "Silakan DM untuk pemesanan ✨",
-    "Detail dan pemesanan melalui DM 🤍",
-    "Kami siap melayani lewat DM 🌙",
-  ],
+  ramah: ["Yuk dipesan, kami tunggu ya{ch} 😊", "Pesan{ch} ya 💛", "Tanya menu dulu juga boleh{ch} 🤗"],
+  semangat: ["Gas order{ch} 🔥", "Pesan sekarang{ch}! 💪", "Order{ch} ya ⚡"],
+  santai: ["Santai aja, pesan{ch} kalau mau 😌", "Pesan{ch} kapan aja 🍃", "Order gampang{ch} ☕"],
+  elegan: ["Silakan pesan{ch} ✨", "Pemesanan{ch} 🤍", "Kami siap melayani pesanan Anda{ch} 🌙"],
 };
 
 const CATEGORY_HASHTAGS: Record<string, string[]> = {
@@ -109,7 +94,8 @@ function dayPlans(
   const priceLine = req.priceNote ? ` Harga ${req.priceNote}.` : "";
 
   const e = () => pick(emo);
-  const c = () => pick(cta).replace(/\bDM\b/g, req.orderChannel?.trim() || "DM");
+  const chPart = req.orderChannel?.trim() ? ` lewat ${req.orderChannel.trim()}` : "";
+  const c = () => pick(cta).replace("{ch}", chPart);
 
   const ch = req.orderChannel?.trim() || "DM";
   const menu = (req.menuItems ?? []).slice(0, 5);
@@ -133,12 +119,12 @@ function dayPlans(
     },
     {
       theme: "Cara pesan",
-      caption: `Mau pesan ${p}? Hubungi ${b} lewat ${ch}. ${e()}${priceLine} Sebutkan menu yang kamu mau. ${c()}`,
+      caption: `Mau pesan ${p}? Sebutkan menu yang kamu mau ke ${b}. ${e()}${priceLine} ${c()}`,
       time: "19:00 WIB",
     },
     {
       theme: "Info menu",
-      caption: `${menu.length ? `Pilihan menu ${b}: ${menu.join(", ")}.` : `${b} menyajikan ${p}.`} ${e()}${priceLine} Tanya detailnya lewat ${ch}. ${c()}`,
+      caption: `${menu.length ? `Pilihan menu ${b}: ${menu.join(", ")}.` : `${b} menyajikan ${p}.`} ${e()}${priceLine} ${c()}`,
       time: "11:00 WIB",
     },
     {
@@ -153,23 +139,24 @@ function dayPlans(
     },
   ];
 
-  const baseTags = [
-    ...(CATEGORY_HASHTAGS[req.category.toLowerCase()] ?? CATEGORY_HASHTAGS.default),
-    "#umkmindonesia",
-    "#umkmnaikkelas",
-  ];
-  if (req.city) {
-    const cty = req.city.toLowerCase().replace(/\s+/g, "");
-    baseTags.push(`#${cty}`, CATEGORY_HASHTAGS[req.category.toLowerCase()] ? `#kuliner${cty}` : `#umkm${cty}`);
-  }
-  const bizTag = `#${req.businessName.toLowerCase().replace(/[^a-z0-9]/g, "")}`;
-  baseTags.push(bizTag);
+  const slug = (x: string) => "#" + x.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const cty = req.city ? slug(req.city) : "";
+  const anchor = [slug(req.businessName), cty].filter((t) => t.length > 1);
+  const pool: string[] = [slug(req.mainProduct), req.category ? slug(req.category) : "", cty ? `${slug(req.mainProduct)}${cty.slice(1)}` : "", cty && /makanan|minuman/i.test(req.category) ? `#kuliner${cty.slice(1)}` : ""];
+  for (const m of [...(req.menuItems ?? []), req.signatureDish ?? ""]) if (m.trim()) pool.push(slug(m));
+  const uniq = (a: string[]) => [...new Set(a.filter((t) => t.length > 2 && t.length <= 40))];
+  const extra = uniq(pool).filter((t) => !anchor.includes(t));
+  const tagsFor = (n: number) => {
+    const k = 5 + Math.floor(rnd() * 4);
+    const rot = extra.length ? extra.slice(n % extra.length).concat(extra.slice(0, n % extra.length)) : [];
+    return uniq([...anchor, ...rot]).slice(0, k);
+  };
 
   return themes.map((t, i) => ({
     day: i + 1,
     theme: t.theme,
     caption: t.caption,
-    hashtags: [...baseTags].slice(0, 5 + Math.floor(rnd() * 4)),
+    hashtags: tagsFor(i),
     bestTime: t.time,
   }));
 }
