@@ -1,0 +1,87 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Lapak Agent - operator swap</title>
+<style>body{font:16px/1.45 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:16px;background:#fffaf0;color:#111}
+h1{font-size:22px}.card{background:#fff;border:2px solid #111;border-radius:12px;padding:12px;margin:12px 0}
+button{font:inherit;font-weight:700;border:2px solid #111;border-radius:10px;background:#ffd84d;padding:12px 16px;width:100%;margin:6px 0}button:disabled{opacity:.4}
+code,pre{font-size:12px;word-break:break-all;white-space:pre-wrap}.bad{color:#b00020;font-weight:700}.ok{color:#0a6b2c;font-weight:700}td{padding:2px 8px 2px 0;vertical-align:top;font-size:13px}
+.note{font-size:12px;color:#555}a{color:#0b57d0}.demo{background:#ffe9e9;border:2px solid #b00020;border-radius:12px;padding:8px;font-weight:700}</style></head><body>
+<h1>Operator swap: 1.00 USDT to IDRX</h1>
+<div class="card"><b>What this is.</b> The operator runs one USDT to IDRX swap on Textile FX (Celo mainnet) to show the conversion step. It is run by the operator, not triggered automatically by a purchase. Your wallet signs everything. This page holds no keys. Every transaction gets the attribution tag <code>celo_0dab2b354903</code> added before it goes to your wallet.</div>
+<div id="demo"></div>
+<button id="b1">1. Connect wallet (Celo) and see the live preview</button>
+<div class="card"><b>Preview</b> (indicative, not a binding quote)<table id="prev"><tr><td>Not loaded.</td></tr></table></div>
+<button id="b2" disabled>2. Sign proof of control and get the firm quote (free, no transaction)</button>
+<div class="card"><b>Check before you sign</b><table id="q"><tr><td>No quote yet.</td></tr></table><div id="timer" class="note"></div></div>
+<button id="b3" disabled>3. Send the approval transaction (tag added)</button>
+<button id="b4" disabled>4. Send the swap transaction (tag added)</button>
+<div class="card"><pre id="log">Waiting.</pre></div>
+<div id="done"></div>
+<script>
+const $=id=>document.getElementById(id), log=m=>{$("log").textContent=m};
+const E={reactor:"0xa9aa0a64769cbed4d3b1ceb4df01cde915c235b3",suffix:"0x63656c6f5f306461623262333534393033110080218021802180218021802180218021",chainId:42220,chainHex:"0xa4ec",usdt:"0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e",idrx:"0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",amount:1000000n,tag:"celo_0dab2b354903"};
+const eth=()=>window.ethereum; const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let cfg=null,acct=null,Q=null,needReset=false,needApprove=false,approved=false;
+const row=(k,v,cls)=>`<tr><td>${k}</td><td class="${cls||""}">${v}</td></tr>`;
+const fmt=(n,d)=>{const s=n.toString().padStart(d+1,"0");return (s.slice(0,-d)||"0").replace(/\B(?=(\d{3})+(?!\d))/g,",")+"."+s.slice(-d)};
+const d=x=>x&&x.data?x.data:x;
+function addSuffix(data){const s=cfg.suffix.toLowerCase();return data.toLowerCase().endsWith(s.slice(2))?data:data+s.slice(2)}
+async function api(p,body,h){const r=await fetch(p,{method:body?"POST":"GET",headers:{"content-type":"application/json",...(h||{})},body:body?JSON.stringify(body):undefined});const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}return{status:r.status,json:j}}
+async function init(){const c=await api("/api/swap/config");if(c.status!==200){log("Swap page is not enabled on this site.");$("b1").disabled=true;return false}cfg=c.json;
+ if(cfg.tag!==E.tag||cfg.suffix.toLowerCase()!==E.suffix||BigInt(cfg.sellAmount)!==E.amount||cfg.chainId!==E.chainId||cfg.sellToken.toLowerCase()!==E.usdt||cfg.buyToken.toLowerCase()!==E.idrx){log("Server config does not match what this page expects. Stop.");$("b1").disabled=true;return false}return true}
+async function loadPreview(){const p=await api("/api/swap/preview",{});const j=d(p.json);if(p.status!==200||!j||!j.buyAmount){$("prev").innerHTML=row("Preview failed","HTTP "+p.status,"bad");return}
+ const rec=BigInt(j.buyAmount),fee=BigInt(j.feeAmount||0);$("prev").innerHTML=row("Sell","1.00 USDT")+row("You get about",fmt(rec,2)+" IDRX")+row("Protocol fee (sell token)",fmt(fee,6)+" USDT")+row("Rate","1 USDT = about "+fmt(rec,2)+" IDRX")}
+$("b1").onclick=async()=>{try{if(!cfg&&!(await init()))return;
+ if(!eth()){log("No wallet found in this browser.");return}
+ const a=await eth().request({method:"eth_requestAccounts"});acct=a[0];
+ try{await eth().request({method:"wallet_switchEthereumChain",params:[{chainId:E.chainHex}]})}catch(e){}
+ const cid=parseInt(await eth().request({method:"eth_chainId"}),16);
+ if(cid!==E.chainId){log("Wrong chain ("+cid+"). Switch the wallet to Celo mainnet (42220) and try again.");return}
+ await loadPreview();$("b2").disabled=false;log("Connected: "+acct+"\nChain: Celo mainnet (42220).\nCheck this is your main wallet before going on.")}catch(e){log("Error: "+(e.message||e))}};
+function pad(h){return h.replace(/^0x/,"").padStart(64,"0")}
+async function allowance(spender){const data="0xdd62ed3e"+pad(acct)+pad(spender);const r=await eth().request({method:"eth_call",params:[{to:E.usdt,data},"latest"]});return BigInt(r)}
+$("b2").onclick=async()=>{try{$("b2").disabled=true;
+ const nonce="0x"+[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,"0")).join("");const issuedAt=Date.now();
+ const typed={types:{EIP712Domain:[{name:"name",type:"string"},{name:"version",type:"string"},{name:"chainId",type:"uint256"}],TakerControl:[{name:"taker",type:"address"},{name:"chainId",type:"uint256"},{name:"nonce",type:"bytes32"},{name:"issuedAt",type:"uint256"}]},primaryType:"TakerControl",domain:{name:"Textile Taker Control",version:"1",chainId:E.chainId},message:{taker:acct,chainId:E.chainId,nonce,issuedAt}};
+ log("Sign the proof of control in your wallet. It is a message, not a transaction, no gas.");
+ const signature=await eth().request({method:"eth_signTypedData_v4",params:[acct,JSON.stringify(typed)]});
+ log("Asking Textile for a firm quote...");
+ const r=await api("/api/swap/quote",{taker:acct,takerProof:{nonce,issuedAt,signature}});const j=d(r.json);
+ if(r.status!==200||!j||!j.rfqId){log("Quote failed (HTTP "+r.status+"): "+JSON.stringify(r.json).slice(0,500));$("b2").disabled=false;return}
+ if(j.status==="no_quote"){log("Textile has no quote right now: "+(j.reason||"")+". Try again.");$("b2").disabled=false;return}
+ const q=j.quote||{},tx=j.transactions||{};const pays=BigInt(q.takerPays||0),rec=BigInt(q.takerReceives||q.buyAmount||0),spender=(q.spender||"").toLowerCase();
+ const problems=[];const ap=tx.approval,sw=tx.swap;
+ if(pays!==E.amount)problems.push("takerPays is not exactly 1.00 USDT");
+ if(rec<=0n)problems.push("receive amount missing");
+ if(spender!==E.reactor)problems.push("spender is not the known Textile reactor");
+ if(!sw||String(sw.to).toLowerCase()!==E.reactor)problems.push("swap contract is not the known Textile reactor");
+ if(!sw||sw.chainId!==E.chainId||String(sw.value)!=="0")problems.push("swap transaction chain/value unexpected");
+ if(ap&&(ap.chainId!==E.chainId||ap.to.toLowerCase()!==E.usdt||String(ap.value)!=="0"||!ap.data.toLowerCase().startsWith("0x095ea7b3"+pad(spender))||BigInt("0x"+ap.data.slice(-64))>E.amount))problems.push("approval is not approve(spender, at most 1.00 USDT) on USDT");
+ const claim=j.claimToken||q.claimToken||(j.claim&&j.claim.token);if(!claim)problems.push("claim token missing");
+ if(problems.length){$("q").innerHTML=row("REFUSED",esc(problems.join("; ")),"bad");log("Refused. Nothing was sent. "+problems.join("; "));return}
+ const al=await allowance(spender);needApprove=al<E.amount;needReset=needApprove&&al>0n;
+ Q={rfqId:j.rfqId,claim,expiresAt:Date.parse(q.expiresAt),ap,sw,spender,rec};
+ $("q").innerHTML=row("Chain","Celo mainnet (42220)","ok")+row("You pay","1.00 USDT (exactly)")+row("USDT contract","<code>"+E.usdt+"</code>")+row("You receive",fmt(rec,2)+" IDRX")+row("IDRX contract","<code>"+E.idrx+"</code>")+
+  row("Rate","1 USDT = "+fmt(rec,2)+" IDRX")+row("Spender (from quote)","<code>"+esc(spender)+"</code>")+row("Swap contract","<code>"+esc(sw.to)+"</code>")+row("Receiver","your wallet <code>"+esc(acct)+"</code> (per Textile docs the quote is bound to your wallet; this page cannot decode it)")+
+  row("Existing allowance",fmt(al,6)+" USDT"+(needReset?" (will be reset to 0 first)":needApprove?"":" (enough, approval skipped)"))+row("Quote valid until",new Date(Q.expiresAt).toLocaleTimeString())+row("Tag","<code>"+cfg.tag+"</code> added to every transaction");
+ $("b3").disabled=!needApprove;$("b4").disabled=needApprove;if(needApprove)$("b3").textContent=needReset?"3. Reset old allowance to 0 (tag added)":"3. Send the approval transaction (tag added)";
+ tick();log("Quote ready. Check the table, then press the next button. Nothing has been sent yet.")}catch(e){log("Error: "+(e.message||e));$("b2").disabled=false}};
+function tick(){if(!Q)return;const s=Math.round((Q.expiresAt-Date.now())/1000);$("timer").textContent=s>0?"Quote expires in "+s+" s":"Quote EXPIRED, go back to step 2";if(s>0)setTimeout(tick,1000);else{$("b3").disabled=true;$("b4").disabled=true;$("b2").disabled=false}}
+async function send(to,data){const tx={from:acct,to,data:addSuffix(data),value:"0x0",chainId:E.chainHex};return await eth().request({method:"eth_sendTransaction",params:[tx]})}
+async function waitRc(h){for(let i=0;i<60;i++){const r=await eth().request({method:"eth_getTransactionReceipt",params:[h]});if(r)return r;await new Promise(x=>setTimeout(x,2000))}return null}
+$("b3").onclick=async()=>{try{$("b3").disabled=true;const spender=Q.spender;
+ if(needReset){log("Confirm the reset to 0 in your wallet.");const h=await send(E.usdt,"0x095ea7b3"+pad(spender)+pad("0"));log("Reset sent: "+h+"\nWaiting for it to confirm...");const r=await waitRc(h);if(!r||r.status!=="0x1"){log("Reset did not confirm. Nothing else sent.");$("b3").disabled=false;return}needReset=false}
+ log("Confirm the approval in your wallet: USDT, spender "+spender+", 1.00 USDT.");const h=await send(Q.ap.to,Q.ap.data);log("Approval sent: "+h+"\nWaiting for it to confirm...");const r=await waitRc(h);
+ if(!r||r.status!=="0x1"){log("Approval did not confirm. Swap not sent.");$("b3").disabled=false;return}
+ approved=true;if(Date.now()>=Q.expiresAt){log("Approval confirmed but the quote expired. Go back to step 2 for a new quote (the approval stays valid).");return}
+ $("b4").disabled=false;log("Approval confirmed: "+h+"\nNow press step 4 before the quote expires.")}catch(e){log("Error: "+(e.message||e));$("b3").disabled=false}};
+$("b4").onclick=async()=>{try{if(Date.now()>=Q.expiresAt){log("Quote expired. Go back to step 2.");return}$("b4").disabled=true;
+ log("Confirm the swap in your wallet.");const h=await send(Q.sw.to,Q.sw.data);log("Swap sent: "+h+"\nWaiting for it to confirm...");const r=await waitRc(h);
+ if(!r||r.status!=="0x1"){log("Swap did not confirm (hash "+h+"). Check celoscan.");return}
+ const t=await eth().request({method:"eth_getTransactionByHash",params:[h]});const tagOk=t&&t.input&&t.input.toLowerCase().endsWith(cfg.suffix.toLowerCase().slice(2));
+ let sub="not reported";try{const s=await api("/api/swap/submit/"+encodeURIComponent(Q.rfqId),{txHash:h},{"X-Rfq-Claim":Q.claim});sub="HTTP "+s.status}catch(e){}
+ $("done").innerHTML=`<div class="card"><b class="ok">Swap confirmed.</b><table>${row("Transaction",`<a href="https://celoscan.io/tx/${h}" target="_blank" rel="noopener"><code>${h}</code></a>`)}${row("Tag in input data",tagOk?"yes, ends with the celo_0dab2b354903 suffix":"NOT FOUND, tell the operator","  "+(tagOk?"ok":"bad"))}${row("Reported to Textile",sub)}</table><div class="note">Also check the approval transaction on celoscan: Input data should end with the same suffix.</div></div>`;log("Done.")}catch(e){log("Error: "+(e.message||e));$("b4").disabled=false}};
+if(/[?&]demo=1/.test(location.search)){$("demo").innerHTML='<div class="demo">DEMO with sample numbers. Nothing is connected or sent.</div>';
+ $("prev").innerHTML=row("Sell","1.00 USDT")+row("You get about","18,517.91 IDRX")+row("Protocol fee (sell token)","0.000199 USDT")+row("Rate","1 USDT = about 18,517.91 IDRX");
+ $("q").innerHTML=row("Chain","Celo mainnet (42220)","ok")+row("You pay","1.00 USDT (exactly)")+row("You receive","18,517.91 IDRX")+row("Spender (from quote)","<code>0xSAMPLE...</code>")+row("Receiver","your wallet (the quote is bound to it)")+row("Quote valid until","(sample)")+row("Tag","<code>celo_0dab2b354903</code> added to every transaction");$("b1").disabled=true;log("Demo mode.")}
+else init().then(ok=>{if(ok)loadPreview()});
+</script></body></html>

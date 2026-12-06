@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Your caption pack - Lapak Agent</title><script src="/pack-view.js"></script><script>document.write("<style>"+PV_CSS+"</style>")</script></head><body>
+<h1>Your caption pack</h1><div id="msg" class="card">Loading...</div><div id="out"></div>
+<div class="note">Packs are kept for 7 days after payment. Keep this link private: anyone who has it can read the pack. <a href="/check.html">Lost the link? Check payments with your wallet.</a></div>
+<script>
+const token=location.hash.slice(1);
+(async()=>{try{
+ if(!/^[0-9a-f]{32}$/.test(token))throw new Error("This link is not valid.");
+ const r=await fetch("/api/receipt/"+token,{cache:"no-store"});
+ if(r.status===404)throw new Error("This pack has expired or does not exist. Packs are kept for 7 days.");
+ const p=await r.json();
+ if(!p.settled){document.getElementById("msg").textContent="Payment is still being confirmed on chain. Reload in a minute.";}
+ else document.getElementById("msg").remove();
+ renderPurchase(document.getElementById("out"),p);
+}catch(e){const m=document.getElementById("msg");m.textContent=e.message;m.className="card bad"}})();
+</script></body></html>

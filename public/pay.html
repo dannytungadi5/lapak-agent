@@ -1,0 +1,92 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Lapak Agent - pay with wallet</title>
+<style>body{font:16px/1.45 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:16px;background:#fffaf0;color:#111}
+h1{font-size:22px}.card{background:#fff;border:2px solid #111;border-radius:12px;padding:12px;margin:12px 0}
+button{font:inherit;font-weight:700;border:2px solid #111;border-radius:10px;background:#ffd84d;padding:12px 16px;width:100%;margin:6px 0}button:disabled{opacity:.4}
+code,pre{font-size:12px;word-break:break-all;white-space:pre-wrap}.bad{color:#b00020;font-weight:700}.ok{color:#0a6b2c;font-weight:700}td{padding:2px 8px 2px 0;vertical-align:top;font-size:13px}
+.sum{background:#e8f8ec;border:2px solid #111;border-radius:12px;padding:12px;margin:12px 0}.sum h2{margin:0 0 6px;font-size:18px}
+.day{background:#fff;border:2px solid #111;border-radius:12px;padding:12px;margin:10px 0}.day .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.day .n{font-weight:800;font-size:15px}.day .t{font-size:12px;background:#ffd84d;border:1.5px solid #111;border-radius:99px;padding:2px 8px}
+.day p{margin:8px 0;font-size:15px}.tags{font-size:13px;color:#444;word-break:break-word}.meta{font-size:12px;color:#555;margin-top:6px}
+.cp{width:auto;padding:6px 12px;font-size:13px;margin:6px 6px 0 0;background:#fff}
+details{margin:12px 0}summary{font-weight:700}a{color:#0b57d0}.note{font-size:12px;color:#555}
+</style></head><body>
+<h1>Pay $0.99 USDT, get your pack</h1>
+<p>Lapak Agent payment page. Real money on Celo mainnet: exactly 0.99 USDT on Celo, one signature, no gas, no approval to spend anything else.</p>
+<div class="card"><b>Brief</b> <span id="briefState"></span><pre id="brief"></pre></div>
+<div class="card"><b>What you sign</b><table id="params"><tr><td colspan=2>Connect first.</td></tr></table></div>
+<button id="b1">1. Connect wallet and check payment</button>
+<button id="b2" disabled>2. Sign and pay 0.99 USDT</button>
+<div id="out" class="card"><pre id="log">Waiting.</pre></div>
+<div id="result"></div>
+<script>
+const EXPECT={network:"eip155:42220",chainId:42220,asset:"0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e",payTo:"0x11E8bC82fbB03936Ef7Fc610158d931626a4A1a5",amount:"990000",name:"Tether USD",version:"1"};
+const $=id=>document.getElementById(id), log=m=>{$("log").textContent=m};
+let brief=null, req=null, acct=null, resource=null;
+function b64uDec(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return decodeURIComponent(escape(atob(s)))}
+try{brief=JSON.parse(b64uDec(location.hash.slice(1)));$("brief").textContent=JSON.stringify(brief,null,1)}catch(e){$("briefState").textContent="(missing or invalid link)";$("briefState").className="bad"}
+
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function cp(btn,text){const done=()=>{const o=btn.textContent;btn.textContent="Copied";setTimeout(()=>btn.textContent=o,1200)};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,()=>fb(text,done));else fb(text,done)}
+function fb(text,done){const a=document.createElement("textarea");a.value=text;document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(e){}a.remove();done()}
+function renderResult(status,settle,pack,rawText,preview){
+ const tx=settle&&(settle.transaction||settle.txHash||settle.tx);
+ let h="";
+ if(status===200&&pack&&pack.days){
+  h+=`<div class="sum"><h2>Paid. Your 7-day pack is ready.</h2><div class="note">${preview?"PREVIEW with sample data, no payment was made.":"Payment settled on Celo mainnet."}</div>`+
+   `<table><tr><td>Amount</td><td>0.99 USDT</td></tr><tr><td>Status</td><td>${esc(settle&&settle.success===false?"failed":"success")}</td></tr>`+
+   (tx&&!preview?`<tr><td>Transaction</td><td><a href="https://celoscan.io/tx/${esc(tx)}" target="_blank" rel="noopener"><code>${esc(tx)}</code></a></td></tr>`:"")+
+   `<tr><td>Written by</td><td>${esc(pack.engine==="llm"?"AI":pack.engine==="mixed"?"AI + templates":"templates")}</td></tr></table></div>`;
+  h+=`<button class="cp" id="cpall" style="width:100%">Copy all 7 days</button>`;
+  h+=pack.days.map((d,i)=>`<div class="day"><div class="hd"><span class="n">Day ${esc(d.day)}</span><span class="t">${esc(d.theme)}</span></div><p>${esc(d.caption)}</p><div class="tags">${esc(d.hashtags.join(" "))}</div><div class="meta">Best time: ${esc(d.bestTime)}</div><button class="cp" data-i="${i}" data-k="c">Copy caption</button><button class="cp" data-i="${i}" data-k="a">Copy caption + hashtags</button></div>`).join("");
+  if(pack.orderUrl&&!preview)h+=`<div class="card"><button class="cp" id="cpl" style="width:100%">Copy link to reopen this pack</button><div class="note">Anyone with the link can read the pack. Keep it private.</div></div>`;
+  h+=`<div class="card">Come back any time in the next 7 days: <a href="/check.html">Check payments</a> shows your purchase again with your wallet, no new payment.</div>`;
+  h+=`<details><summary>Technical details</summary><pre>${esc(rawText)}</pre></details>`;
+ }else{h+=`<div class="card bad">The request did not return a pack (HTTP ${esc(status)}). Details below.</div><pre>${esc(rawText)}</pre>`}
+ $("result").innerHTML=h;
+ document.querySelectorAll(".cp[data-i]").forEach(b=>b.onclick=()=>{const d=pack.days[+b.dataset.i];cp(b,b.dataset.k==="c"?d.caption:d.caption+"\n\n"+d.hashtags.join(" "))});
+ const allText=pk=>pk.days.map(d=>"Day "+d.day+" ("+d.theme+")\n"+d.caption+"\n"+d.hashtags.join(" ")+"\nBest time: "+d.bestTime).join("\n\n");const ca=document.getElementById("cpall");if(ca)ca.onclick=()=>cp(ca,allText(pack));const l=document.getElementById("cpl");if(l)l.onclick=()=>cp(l,pack.orderUrl);
+}
+if(/[?&]preview=1/.test(location.search)){brief=brief||{};$("briefState").textContent="(preview, sample data)";
+ const samp={engine:"llm",days:[
+ {day:1,theme:"Menu spotlight",caption:"Yang suka pedas, ini giliran kamu! Ayam geprek garing dengan sambal bawang diulek dadakan. Pesan sekarang ya!",hashtags:["#AyamGeprek","#KulinerBandung","#PedasMantap","#JajanBandung","#UMKM"],bestTime:"18:00 WIB"},
+ {day:2,theme:"Behind the scenes",caption:"Cabai dan bawang diulek langsung setiap pesanan masuk. Kamu bisa lihat prosesnya, tinggal mampir ke warung kami.",hashtags:["#BehindTheScenes","#DapurWarung","#Bandung","#UMKM","#AyamGeprek"],bestTime:"12:00 WIB"},
+ {day:3,theme:"Easy order",caption:"Males keluar rumah? Chat kami lewat WhatsApp, pesananmu langsung diproses dan diantar. Hubungi kami sekarang!",hashtags:["#PesanAntar","#GepNrekBandung","#WarungKita","#UMKM"],bestTime:"19:00 WIB"}]};
+ renderResult(200,{success:true,transaction:"0x"+"00".repeat(32)},samp,JSON.stringify(samp,null,1),true);$("log").textContent="Preview mode.";}
+const eth=()=>window.ethereum;
+function row(k,v){return `<tr><td>${k}</td><td><code>${v}</code></td></tr>`}
+$("b1").onclick=async()=>{try{
+ if(!brief)throw new Error("No brief in the link.");
+ if(!eth())throw new Error("No wallet found. Open this page inside the Bitget Wallet dApp browser.");
+ const a=await eth().request({method:"eth_requestAccounts"});acct=a[0];
+ try{await eth().request({method:"wallet_switchEthereumChain",params:[{chainId:"0xa4ec"}]})}catch(e){}
+ const cid=parseInt(await eth().request({method:"eth_chainId"}),16);
+ if(cid!==EXPECT.chainId)throw new Error("Wallet is on chain "+cid+", switch to Celo (42220).");
+ log("Asking the agent for the price...");
+ const r=await fetch("/caption-pack",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(brief)});
+ if(r.status!==402)throw new Error("Expected 402, got "+r.status);
+ const h=JSON.parse(atob(r.headers.get("payment-required")));
+ req=h.accepts[0];resource=h.resource;
+ const bad=[["network",req.network,EXPECT.network],["asset",req.asset,EXPECT.asset],["payTo",req.payTo,EXPECT.payTo],["amount",req.amount,EXPECT.amount],["name",req.extra&&req.extra.name,EXPECT.name],["version",req.extra&&req.extra.version,EXPECT.version]].filter(x=>String(x[1]).toLowerCase()!==String(x[2]).toLowerCase());
+ if(bad.length)throw new Error("Server terms differ from expected: "+bad.map(x=>x[0]).join(", ")+". Do NOT sign.");
+ $("params").innerHTML=row("Your wallet",acct)+row("Network","Celo mainnet (42220)")+row("Token","USDT "+req.asset)+row("Pay to (agent wallet)",req.payTo)+row("Amount","0.99 USDT (990000 units)")+row("Valid","5 minutes")+row("Type","EIP-3009 TransferWithAuthorization, one transfer only, facilitator pays gas")+row("Checked","All terms match the expected values.");
+ $("b2").disabled=false;log("Ready. Review the table, then press step 2.");
+}catch(e){log("ERROR: "+e.message);$("log").className="bad"}};
+$("b2").onclick=async()=>{try{$("b2").disabled=true;
+ const nonce="0x"+[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,"0")).join("");
+ const now=Math.floor(Date.now()/1000);
+ const auth={from:acct,to:req.payTo,value:req.amount,validAfter:"0",validBefore:String(now+Math.min(300,req.maxTimeoutSeconds||300)),nonce};
+ const typed={types:{EIP712Domain:[{name:"name",type:"string"},{name:"version",type:"string"},{name:"chainId",type:"uint256"},{name:"verifyingContract",type:"address"}],TransferWithAuthorization:[{name:"from",type:"address"},{name:"to",type:"address"},{name:"value",type:"uint256"},{name:"validAfter",type:"uint256"},{name:"validBefore",type:"uint256"},{name:"nonce",type:"bytes32"}]},primaryType:"TransferWithAuthorization",domain:{name:req.extra.name,version:req.extra.version,chainId:EXPECT.chainId,verifyingContract:req.asset},message:auth};
+ log("Waiting for your signature in the wallet...");
+ const sig=await eth().request({method:"eth_signTypedData_v4",params:[acct,JSON.stringify(typed)]});
+ const payload={x402Version:2,resource,accepted:req,payload:{authorization:auth,signature:sig}};
+ log("Sending payment and waiting for settlement...");
+ const r=await fetch("/caption-pack",{method:"POST",headers:{"content-type":"application/json","PAYMENT-SIGNATURE":btoa(JSON.stringify(payload))},body:JSON.stringify(brief)});
+ const txt=await r.text();let settle="";const ph=r.headers.get("payment-response")||r.headers.get("x-payment-response");
+ if(ph){try{settle=atob(ph)}catch(e){settle=ph}}
+ $("log").className=r.ok?"ok":"bad";
+ log("HTTP "+r.status);let so=null,pk=null;try{so=JSON.parse(settle)}catch(e){}try{pk=JSON.parse(txt)}catch(e){}
+ renderResult(r.status,so,pk,"SETTLEMENT:\n"+settle+"\n\nRESPONSE:\n"+txt,false);
+}catch(e){$("log").className="bad";log("ERROR: "+e.message)}};
+</script></body></html>
