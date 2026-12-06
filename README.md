@@ -4,7 +4,7 @@ An AI storefront for Indonesian small businesses (UMKM). It sells one concrete
 service: a **7-day pack of ready-to-post Instagram captions and hashtags**,
 written in natural Bahasa Indonesia for the buyer's specific business. Buyers
 pay per request in USDT over **x402 on Celo mainnet**; the operator converts
-revenue to **IDRX on Textile FX** and pays out in rupiah.
+revenue to **IDRX on Textile FX** and pays out in rupiah. One tagged 1.00 USDT to IDRX swap has been done as a mechanism proof (see `JUDGES.md`).
 
 Built for the Celo "Agents Open for Business" hackathon (Loops House, Dec 2026).
 

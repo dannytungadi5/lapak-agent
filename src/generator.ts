@@ -65,9 +65,9 @@ const TONE_EMOJI: Record<Tone, string[]> = {
 // {ch} = " lewat <kanal dari brief>" or "" when the brief has no channel.
 const CTA: Record<Tone, string[]> = {
   ramah: ["Yuk dipesan, kami tunggu ya{ch} 😊", "Pesan{ch} ya 💛", "Tanya menu dulu juga boleh{ch} 🤗"],
-  semangat: ["Gas order{ch} 🔥", "Pesan sekarang{ch}! 💪", "Order{ch} ya ⚡"],
+  semangat: ["Gas order{ch} 🔥", "Pesan{ch} ya! 💪", "Order{ch} ya ⚡"],
   santai: ["Santai aja, pesan{ch} kalau mau 😌", "Pesan{ch} kapan aja 🍃", "Order gampang{ch} ☕"],
-  elegan: ["Silakan pesan{ch} ✨", "Pemesanan{ch} 🤍", "Kami siap melayani pesanan Anda{ch} 🌙"],
+  elegan: ["Silakan pesan{ch} ✨", "Silakan hubungi kami untuk pemesanan{ch} 🤍", "Kami siap melayani pesanan Anda{ch} 🌙"],
 };
 
 const CATEGORY_HASHTAGS: Record<string, string[]> = {
@@ -93,6 +93,7 @@ function dayPlans(
   const promoLine = req.promo ? ` Promo: ${req.promo}.` : "";
   const priceLine = req.priceNote ? ` Harga ${req.priceNote}.` : "";
 
+  const you = tone === "elegan" ? "Anda" : "kamu";
   const e = () => pick(emo);
   const chPart = req.orderChannel?.trim() ? ` lewat ${req.orderChannel.trim()}` : "";
   const c = () => pick(cta).replace("{ch}", chPart);
@@ -104,7 +105,7 @@ function dayPlans(
   const themes: Array<{ theme: string; caption: string; time: string }> = [
     {
       theme: "Sapaan pembuka minggu",
-      caption: `Halo! ${e()} Minggu baru dari ${b}${city}. Ada ${p} untuk kamu minggu ini.${priceLine} ${c()}`,
+      caption: `Halo! ${e()} Minggu baru dari ${b}${city}. Ada ${p} untuk ${you} minggu ini.${priceLine} ${c()}`,
       time: "08:00 WIB",
     },
     {
@@ -119,7 +120,7 @@ function dayPlans(
     },
     {
       theme: "Cara pesan",
-      caption: `Mau pesan ${p}? Sebutkan menu yang kamu mau ke ${b}. ${e()}${priceLine} ${c()}`,
+      caption: `Mau pesan ${p}? Sebutkan menu yang ${you} mau ke ${b}. ${e()}${priceLine} ${c()}`,
       time: "19:00 WIB",
     },
     {
@@ -134,7 +135,7 @@ function dayPlans(
     },
     {
       theme: "Ajakan mencoba",
-      caption: `Belum coba ${p} dari ${b}? ${e()} Hari ini waktu yang pas untuk mencoba.${priceLine} ${c()}`,
+      caption: `Belum coba ${p} dari ${b}? ${e()} Yuk coba.${priceLine} ${c()}`,
       time: "17:00 WIB",
     },
   ];
